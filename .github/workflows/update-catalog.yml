@@ -1,0 +1,36 @@
+name: Actualizar catálogo
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # cada 30 minutos (GitHub puede retrasarlo unos minutos)
+  workflow_dispatch:          # botón "Run workflow" para actualizar a mano
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-catalog
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Descargar catálogo de Stride
+        run: node scripts/update-catalog.mjs
+      - name: Publicar si cambió
+        run: |
+          if git diff --quiet -- data.json; then
+            echo "Sin cambios"
+          else
+            git config user.name "stride-bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add data.json
+            git commit -m "Catálogo actualizado $(date -u +'%Y-%m-%d %H:%M') UTC"
+            git push
+          fi
