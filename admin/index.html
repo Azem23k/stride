@@ -538,18 +538,21 @@ async function importQuickSell() {
     const capName = (c, i) => c.n && c.n !== 'product grid tile image' ? c.n : 'Gorra G5 #' + (i + 1);
 
     // what already exists (resume-safe)
-    const ex = await sb.from('products').select('source_ref'); if (ex.error) throw ex.error;
-    const done = new Set(ex.data.map(x => x.source_ref).filter(Boolean));
+    const ex = await sb.from('products').select('id, source_ref, photos'); if (ex.error) throw ex.error;
+    const existing = new Map(ex.data.filter(x => x.source_ref).map(x => [x.source_ref, x]));
+    // already imported AND with photos = done; imported without photos = needs photo repair
+    const done = new Set(ex.data.filter(x => x.source_ref && x.photos.length).map(x => x.source_ref));
 
     const jobs = [];
     D.models.forEach((m, i) => jobs.push({ ref: 'qs-model:' + (m.name === 'Modelo sin nombre' ? m.imgs[0] : m.name) + ':' + m.brand, m, sort: i }));
     (D.caps || []).forEach((c, i) => { const cap = typeof c === 'string' ? { img: c } : c; jobs.push({ ref: 'qs-cap:' + cap.img, cap, i, sort: 10000 + i }); });
     const todo = jobs.filter(j => !done.has(j.ref));
     say(`${jobs.length} productos en el catálogo, ${jobs.length - todo.length} ya copiados, faltan ${todo.length}.`);
-    let n = 0, fails = 0;
+    let n = 0, fails = 0, photoFails = 0;
     const photoCache = new Map();
     const copyPhoto = async id => {
-      if (!photoCache.has(id)) photoCache.set(id, uploadPhoto(qsImg(id), 'q/' + id).catch(() => null));
+      if (!photoCache.has(id)) photoCache.set(id, uploadPhoto(qsImg(id), 'q/' + id).catch(err => {
+        photoFails++; if (photoFails <= 3) say('✕ foto ' + id + ': ' + (err.message || err)); return null; }));
       return photoCache.get(id);
     };
     const worker = async () => {
@@ -571,6 +574,14 @@ async function importQuickSell() {
             row = { name: capName(j.cap, j.i), brand: 'Gorras G5', category: 'gorra', price: j.cap.p || null, photos, published: true, sort: j.sort, source_ref: j.ref };
             sizes = [{ size: 'Unitalla', qty: 1 }];
           }
+          const prev = existing.get(j.ref);
+          if (prev) {   // repair: product exists but its photos didn't copy
+            if (!row.photos.length) throw new Error('no se pudo copiar la foto');
+            const up = await sb.from('products').update({ photos: row.photos }).eq('id', prev.id);
+            if (up.error) throw up.error;
+            n++; bar.style.width = Math.round(n / (jobs.length - done.size) * 100) + '%';
+            continue;
+          }
           const ins = await sb.from('products').insert(row).select('id').single();
           if (ins.error) throw ins.error;
           // merge duplicate size keys
@@ -584,7 +595,7 @@ async function importQuickSell() {
       }
     };
     await Promise.all([worker(), worker(), worker(), worker()]);
-    say(fails ? `Terminado con ${fails} errores. Puedes tocar “Importar ahora” otra vez para reintentar.` : '✓ Importación completa.');
+    say(fails || photoFails ? `Terminado con ${fails} errores y ${photoFails} fotos sin copiar. Toca “Importar ahora” otra vez para reintentar.` : '✓ Importación completa.');
     toast('Importación terminada');
     await loadAll();
   } catch (err) {

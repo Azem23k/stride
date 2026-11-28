@@ -106,3 +106,8 @@ insert into public.size_chart (key, us, sort) values
   ('7', '9', 7), ('7.5', '9.5', 7.5), ('8', '10', 8), ('8.5', '10.5', 8.5), ('9', '11', 9),
   ('9.5', null, 9.5), ('10', '12', 10), ('Kids', '17–20 cm', 99), ('Unitalla', null, 100)
 on conflict (key) do nothing;
+
+-- (añadido) subir con "upsert" requiere poder leer los objetos del bucket
+drop policy if exists "admin lee fotos" on storage.objects;
+create policy "admin lee fotos" on storage.objects for select to authenticated
+  using (bucket_id = 'fotos' and public.is_admin());

@@ -452,11 +452,12 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:56px 0 40px}
 
 <div class="sync" id="sync" hidden><i></i><span id="syncText">Cargando catálogo…</span><button id="syncBtn" title="Actualizar ahora (⌘R)">Actualizar</button></div>
 
+<script src="config.js"></script>
+<script src="catalog.js"></script>
 <script>
 function boot(D) {
-const CDN = 'https://cdn.quicksell.co/-MOi6u2CiN8xH3RvLW3s/';
-const img = (id, big) => CDN + (big ? 'products_1000/' : 'products_400/') + id + '.jpg';
-const WA = '528683495264';
+const img = (ref, big) => StrideCatalog.photoUrl(ref, big);
+const WA = (window.STRIDE_CONFIG && STRIDE_CONFIG.whatsapp) || '528683495264';
 const wa = msg => 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg);
 const money = n => n ? '$' + n.toLocaleString('es-MX') : 'Consultar';
 const $ = s => document.querySelector(s);
@@ -510,7 +511,8 @@ function modelCard(m) {
     <div class="mini-sizes">${shown}${keys.length > 6 ? `<span class="more">+${keys.length - 6}</span>` : ''}</div></div></article>`;
 }
 function brandChips(el, counts, active, onPick) {
-  const list = [['Todas', Object.values(counts).reduce((a, b) => a + b, 0)], ...brands.filter(b => counts[b]).map(b => [b, counts[b]]), ...(counts['Otros'] ? [['Otros', counts['Otros']]] : [])];
+  const extra = Object.keys(counts).filter(b => !brands.includes(b) && b !== 'Otros').sort();
+  const list = [['Todas', Object.values(counts).reduce((a, b) => a + b, 0)], ...brands.filter(b => counts[b]).map(b => [b, counts[b]]), ...extra.map(b => [b, counts[b]]), ...(counts['Otros'] ? [['Otros', counts['Otros']]] : [])];
   el.innerHTML = list.map(([b, n]) => `<button class="chip ${b === active ? 'on' : ''}" data-b="${b}">${b}<em>${n}</em></button>`).join('');
   el.onclick = e => { const c = e.target.closest('.chip'); if (c) onPick(c.dataset.b); };
 }
@@ -658,7 +660,7 @@ renderSizes(); renderSizeResults(); renderModels(); renderCaps();
 }
 
 /* ---------- data loading + automatic updates (web / phone) ----------
-   The catalog is refreshed in the cloud (GitHub Actions) and published as data.json.
+   The catalog comes live from the admin panel (azem23k.github.io/stride/admin).
    The phone reads that file, keeps a copy for offline use (service worker) and
    re-checks it whenever the app comes back to the foreground. */
 (() => {
@@ -673,11 +675,8 @@ renderSizes(); renderSizeResults(); renderModels(); renderCaps();
   };
   const status = (msg, cls) => { pill.hidden = false; pill.className = 'sync' + (cls ? ' ' + cls : ''); txt.textContent = msg; };
   const sig = d => JSON.stringify({ s: d.sizes, m: d.models, c: d.caps });
-  const getData = async () => {
-    const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) throw new Error('data.json ' + r.status);
-    return r.json();
-  };
+  // Live catalog from the admin panel (Supabase). The service worker keeps the last copy for offline use.
+  const getData = () => StrideCatalog.fetchCatalog();
 
   async function check(manual) {
     if (busy) return; busy = true; lastCheck = Date.now();
