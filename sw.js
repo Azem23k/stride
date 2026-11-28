@@ -2,8 +2,8 @@
    - data.json: network first, falls back to the saved copy.
    - page files: served from cache, refreshed in the background.
    - product photos (CDN): cached as you browse. */
-const SHELL = 'stride-shell-v1', DATA = 'stride-data', IMGS = 'stride-imgs';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon.png'];
+const SHELL = 'stride-shell-v2', DATA = 'stride-data', IMGS = 'stride-imgs';
+const FILES = ['./', 'index.html', 'fonts/OldLondon.ttf', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
