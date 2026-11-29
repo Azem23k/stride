@@ -136,6 +136,13 @@ header .wrap{display:flex;align-items:center;gap:12px;height:60px}
 .bulk-pick label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:22px 10px;border-radius:14px;border:2px dashed #3a3a40;color:#cfcfd4;font-weight:700;font-size:14px;cursor:pointer;text-align:center}
 .bulk-pick label b{font-size:28px;line-height:1}
 .bulk-pick label:hover{border-color:#66666d}
+.dlg{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);padding:16px 16px calc(16px + env(safe-area-inset-bottom));animation:up .15s}
+.dlg .box{width:min(440px,100%);background:#18181b;border:1px solid var(--line);border-radius:18px;padding:20px}
+.dlg p{font-size:16px;font-weight:600;line-height:1.4;margin-bottom:6px}
+.dlg small{display:block;color:var(--mute);font-size:13px;margin-bottom:18px}
+.dlg .acts{display:flex;gap:10px}.dlg .acts .btn{flex:1}
+.dlg .btn-danger-solid{background:#c81e15;color:#fff}
+@media (min-width:700px){.dlg{align-items:center}}
 .todo{display:inline-block;margin-top:6px;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#f5b301}
 .fab{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,calc(env(safe-area-inset-bottom) + 10px));z-index:30;height:56px;padding:0 22px;border-radius:99px;background:var(--red);color:#fff;font-weight:800;display:flex;align-items:center;gap:8px;box-shadow:0 14px 30px rgba(225,6,0,.35)}
 
@@ -341,6 +348,18 @@ const BRANDS = ['Jordan', 'Nike', 'Adidas', 'On', 'New Balance', 'Lujo', 'Timber
 const ADMIN_URL = location.origin + location.pathname;
 const photoUrl = (p, big) => /^https?:/.test(p) ? p : `${C.supabaseUrl}/storage/v1/object/public/fotos/${p}${big ? '' : '_t'}.jpg`;
 const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); };
+/* In-page confirmation (native confirm() is blocked in some browsers / installed apps). */
+function ask(msg, { sub = '', ok = 'Eliminar', danger = true } = {}) {
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'dlg';
+    d.innerHTML = `<div class="box" role="alertdialog"><p>${esc(msg)}</p>${sub ? `<small>${esc(sub)}</small>` : '<small></small>'}
+      <div class="acts"><button class="btn btn-ghost" data-a="0">Cancelar</button><button class="btn ${danger ? 'btn-danger-solid' : 'btn-red'}" data-a="1">${esc(ok)}</button></div></div>`;
+    const done = v => { d.remove(); res(v); };
+    d.onclick = e => { const b = e.target.closest('[data-a]'); if (b) done(b.dataset.a === '1'); else if (e.target === d) done(false); };
+    document.body.appendChild(d);
+    d.querySelector('[data-a="1"]').focus();
+  });
+}
 const show = id => ['authView', 'pendingView', 'appView'].forEach(v => $('#' + v).hidden = v !== id);
 
 let SIZES = [];          // size_chart rows
@@ -350,7 +369,8 @@ let PRODUCTS = [];       // products with product_sizes
 let authMode = 'login';
 function setAuthMode(m) {
   authMode = m;
-  $('#authBtn').textContent = { login: 'Entrar', signup: 'Crear cuenta', reset: 'Enviar enlace' }[m];
+  $('#authBtn').textContent = { login: 'Entrar', signup: 'Crear cuenta', reset: 'Enviar enlace', newpass: 'Guardar contraseña nueva' }[m];
+  $('#email').closest('.field').hidden = m === 'newpass'; $('#email').required = m !== 'newpass';
   $('#passField').hidden = m === 'reset';
   $('#pass').required = m !== 'reset';
   $('#pass').autocomplete = m === 'signup' ? 'new-password' : 'current-password';
@@ -368,6 +388,7 @@ $('#authForm').onsubmit = async e => {
   try {
     if (authMode === 'login') r = await sb.auth.signInWithPassword({ email, password });
     else if (authMode === 'signup') r = await sb.auth.signUp({ email, password, options: { emailRedirectTo: ADMIN_URL } });
+    else if (authMode === 'newpass') { r = await sb.auth.updateUser({ password }); if (!r.error) { setAuthMode('login'); route(); toast('Contraseña actualizada'); return; } }
     else r = await sb.auth.resetPasswordForEmail(email, { redirectTo: ADMIN_URL });
   } finally { $('#authBtn').disabled = false; }
   if (r.error) {
@@ -394,8 +415,7 @@ async function route() {
 }
 sb.auth.onAuthStateChange((ev, session) => {
   if (ev === 'PASSWORD_RECOVERY') {
-    const p = prompt('Escribe tu nueva contraseña (mínimo 8 caracteres):');
-    if (p && p.length >= 8) sb.auth.updateUser({ password: p }).then(r => alert(r.error ? r.error.message : 'Contraseña actualizada.'));
+    show('authView'); setAuthMode('newpass'); return;
   }
   if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') route();
 });
@@ -480,7 +500,7 @@ function renderList() {
     $('#tabHint').innerHTML = `<div class="hint">Aquí quedan los pares nuevos que todavía no tienen talla. Agrega varios a la vez con <b>“Agregar pares nuevos”</b>, toca cada uno para ponerle nombre y precio, y luego <b>“Copiar a tallas”</b>. ${nuevos.length > 1 ? 'Para acomodar varios a la vez, usa <b>Seleccionar varios</b>.' : ''}</div>`;
     $('#selbar').hidden = !nuevos.length;
     $('#selbar').innerHTML = selecting
-      ? `<button class="btn btn-ghost" id="selCancel">Cancelar</button><button class="btn btn-red" id="selCopy" ${selected.size ? '' : 'disabled'}>Copiar ${selected.size || ''} a tallas</button>`
+      ? `<button class="btn btn-ghost" id="selCancel">Cancelar</button><button class="btn btn-danger" id="selDelete" ${selected.size ? '' : 'disabled'}>Eliminar</button><button class="btn btn-red" id="selCopy" ${selected.size ? '' : 'disabled'}>Copiar ${selected.size || ''} a tallas</button>`
       : `<span class="stats" style="margin:0">Toca uno para editarlo</span><button class="btn btn-ghost" id="selStart">Seleccionar varios</button>`;
     html = list.map(p => cardHtml(p, selecting ? '' : `<button type="button" class="copy-btn" data-copy>Copiar a tallas</button>`)).join('');
   } else {
@@ -504,6 +524,7 @@ $('#selbar').onclick = e => {
   if (e.target.closest('#selStart')) { selecting = true; selected.clear(); renderList(); }
   else if (e.target.closest('#selCancel')) { selecting = false; selected.clear(); renderList(); }
   else if (e.target.closest('#selCopy')) openCopy(PRODUCTS.filter(p => selected.has(p.id)));
+  else if (e.target.closest('#selDelete')) deleteSelected();
 };
 $('#list').onclick = async e => {
   const c = e.target.closest('.card'); if (!c) return;
@@ -529,8 +550,11 @@ function openBulk(cat) {
   renderBulk();
   $('#bulkSheet').hidden = false; $('#bulkSheet').scrollTop = 0; document.body.style.overflow = 'hidden';
 }
-function closeBulk() {
-  if (bk && bk.items.some(i => i.state === 'up') && !confirm('Todavía se están subiendo fotos. ¿Salir de todos modos?')) return;
+async function closeBulk() {
+  if (bk && bk.items.some(i => i.state === 'up') && !await ask('Todavía se están subiendo fotos. ¿Salir de todos modos?', { ok: 'Salir' })) return;
+  // photos already uploaded but not saved as products are removed
+  const orphan = bk ? bk.items.filter(i => i.path).map(i => i.path) : [];
+  if (orphan.length) sb.storage.from('fotos').remove(orphan.flatMap(x => [x + '.jpg', x + '_t.jpg']));
   if (bk) bk.items.forEach(i => URL.revokeObjectURL(i.preview));
   $('#bulkSheet').hidden = true; document.body.style.overflow = ''; bk = null;
 }
@@ -599,6 +623,14 @@ $('#bkSave').onclick = async () => {
   toast(cat === 'gorra' ? `${n} gorra${n > 1 ? 's' : ''} agregada${n > 1 ? 's' : ''} ✓` : `${n} par${n > 1 ? 'es' : ''} en Nuevos ✓`);
   await loadAll();
 };
+
+async function deleteSelected() {
+  const list = PRODUCTS.filter(p => selected.has(p.id)); if (!list.length) return;
+  const n = list.length;
+  if (!await ask(`¿Eliminar ${n} par${n > 1 ? 'es' : ''}?`, { sub: 'Se borran con sus fotos. No se puede deshacer.' })) return;
+  try { await deleteProducts(list); selecting = false; selected.clear(); toast(`${n} eliminado${n > 1 ? 's' : ''}`); await loadAll(); }
+  catch (err) { toast('No se pudo eliminar: ' + (err.message || err)); }
+}
 
 /* quick stock change from the list */
 async function changeQty(p, size, d) {
@@ -808,13 +840,24 @@ $('#edSave').onclick = async () => {
     $('#edMsg').innerHTML = `<div class="msg err">No se pudo guardar: ${esc(err.message || err)}</div>`; $('#editor').scrollTop = 0;
   } finally { $('#edSave').disabled = false; $('#edSave').textContent = 'Guardar'; }
 };
+/* Deletes products and the photos uploaded from the panel (p/…). Returns how many were deleted. */
+async function deleteProducts(list) {
+  const ids = list.map(p => p.id);
+  const r = await sb.from('products').delete().in('id', ids).select('id');
+  if (r.error) throw r.error;
+  if (!r.data || r.data.length !== ids.length) throw new Error('No tienes permiso para eliminar algunos productos.');
+  const own = list.flatMap(p => p.photos).filter(x => x.startsWith('p/'));
+  if (own.length) await sb.storage.from('fotos').remove(own.flatMap(x => [x + '.jpg', x + '_t.jpg']));
+  return r.data.length;
+}
 $('#edDelete').onclick = async () => {
-  if (!ed.id || !confirm(`¿Eliminar “${ed.name}”? Esta acción no se puede deshacer.`)) return;
-  const r = await sb.from('products').delete().eq('id', ed.id);
-  if (r.error) { $('#edMsg').innerHTML = `<div class="msg err">${esc(r.error.message)}</div>`; return; }
-  const own = ed.photos.filter(p => p.startsWith('p/'));
-  if (own.length) await sb.storage.from('fotos').remove(own.flatMap(p => [p + '.jpg', p + '_t.jpg']));
-  closeEditor(); toast('Producto eliminado'); await loadAll();
+  if (!ed.id) return;
+  const label = noName(ed) ? 'este par' : `“${ed.name}”`;
+  if (!await ask(`¿Eliminar ${label}?`, { sub: 'Se borra del panel y de la tienda. No se puede deshacer.' })) return;
+  $('#edDelete').disabled = true;
+  try { await deleteProducts([ed]); closeEditor(); toast('Producto eliminado'); await loadAll(); }
+  catch (err) { $('#edMsg').innerHTML = `<div class="msg err">No se pudo eliminar: ${esc(err.message || err)}</div>`; $('#editor').scrollTop = 0; }
+  finally { $('#edDelete').disabled = false; }
 };
 
 /* ================= TOOLS: import from QuickSell ================= */
