@@ -127,6 +127,16 @@ header .wrap{display:flex;align-items:center;gap:12px;height:60px}
 .copy-items{display:flex;gap:8px;overflow-x:auto;margin-bottom:16px}
 .copy-items div{flex:none;width:74px;text-align:center;font-size:11px;color:var(--mute)}
 .copy-items i{display:block;width:74px;height:74px;border-radius:12px;background:#222 center/cover;margin-bottom:4px}
+.bulk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.bulk-item{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+.bulk-item .photo{border-radius:0;border:0}
+.bulk-item input{border:0;border-top:1px solid var(--line);border-radius:0;background:#111113;padding:11px 12px;font-size:15px}
+.bulk-item .num{position:absolute;left:8px;top:8px;z-index:2;font-size:11px;font-weight:800;background:rgba(0,0,0,.72);padding:4px 8px;border-radius:99px}
+.bulk-pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bulk-pick label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:22px 10px;border-radius:14px;border:2px dashed #3a3a40;color:#cfcfd4;font-weight:700;font-size:14px;cursor:pointer;text-align:center}
+.bulk-pick label b{font-size:28px;line-height:1}
+.bulk-pick label:hover{border-color:#66666d}
+.todo{display:inline-block;margin-top:6px;font-size:10.5px;font-weight:800;letter-spacing:.06em;color:#f5b301}
 .fab{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,calc(env(safe-area-inset-bottom) + 10px));z-index:30;height:56px;padding:0 22px;border-radius:99px;background:var(--red);color:#fff;font-weight:800;display:flex;align-items:center;gap:8px;box-shadow:0 14px 30px rgba(225,6,0,.35)}
 
 /* editor sheet */
@@ -235,6 +245,32 @@ header .wrap{display:flex;align-items:center;gap:12px;height:60px}
     <div class="grid" id="list"></div>
   </div>
   <button class="fab" id="newBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 5v14M5 12h14"/></svg><span id="newLabel">Agregar pares nuevos</span></button>
+</section>
+
+<!-- ============ AGREGAR VARIOS ============ -->
+<section id="bulkSheet" class="sheet" hidden>
+  <header><div class="wrap">
+    <button class="icon-btn" id="bkClose" title="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h2 id="bkTitle">Agregar pares nuevos</h2><div class="spacer"></div>
+  </div></header>
+  <div class="body">
+    <div id="bkMsg"></div>
+    <div class="hint" id="bkHint">Elige varias fotos a la vez: <b>cada foto es un par</b>. Todos quedan en <b>Nuevos</b>; después los editas uno por uno y los copias a sus tallas.</div>
+    <div class="bulk-pick">
+      <label><b>🖼️</b>Elegir fotos<input type="file" id="bkFiles" accept="image/*" multiple hidden></label>
+      <label><b>📷</b>Tomar foto<input type="file" id="bkCam" accept="image/*" capture="environment" hidden></label>
+    </div>
+    <div class="section-title">Opcional: igual para todos</div>
+    <div class="row">
+      <div class="field"><label for="bkBrand">Marca</label><input class="input" id="bkBrand" list="brandList" placeholder="Ej. Jordan" autocomplete="off"></div>
+      <div class="field"><label for="bkPrice">Precio</label><input class="input" id="bkPrice" type="number" inputmode="numeric" min="0" placeholder="1100"></div>
+    </div>
+    <div class="bulk-grid" id="bkGrid"></div>
+  </div>
+  <div class="bar"><div class="in">
+    <button class="btn btn-ghost" id="bkCancel" type="button">Cancelar</button>
+    <button class="btn btn-red" id="bkSave" type="button" disabled>Elige fotos</button>
+  </div></div>
 </section>
 
 <!-- ============ COPIAR A TALLAS ============ -->
@@ -388,12 +424,13 @@ const sizeRow = (p, k) => (p.product_sizes || []).find(s => s.size === k);
 let tab = 'tenis', curSize = 'todas', selecting = false;
 const selected = new Set();
 
+const noName = p => p.name === 'Sin nombre' || p.name === 'Modelo sin nombre';
 function cardHtml(p, extra) {
   const flag = !p.published ? '<span class="flag">OCULTO</span>' : '';
   const ph = p.photos[0] ? `<div class="ph" style="background-image:url('${photoUrl(p.photos[0])}')"></div>` : '<div class="ph none">Sin foto</div>';
   const check = selecting ? `<span class="check">${selected.has(p.id) ? '✓' : ''}</span>` : '';
   return `<div class="card ${selected.has(p.id) ? 'sel' : ''}" data-id="${p.id}" role="button" tabindex="0">${flag}${check}${ph}<div class="info"><div class="b">${esc(p.brand)}</div><h4>${esc(p.name)}</h4>
-    <div class="p">${money(p.price)}${p.compare_price ? `<s>${money(p.compare_price)}</s>` : ''}</div>${extra || ''}</div></div>`;
+    <div class="p">${money(p.price)}${p.compare_price ? `<s>${money(p.compare_price)}</s>` : ''}</div>${noName(p) || !p.price ? `<span class="todo">● FALTA ${noName(p) ? 'NOMBRE' : 'PRECIO'}</span>` : ''}${extra || ''}</div></div>`;
 }
 const qtyHtml = (p, k, label) => {
   const r = sizeRow(p, k); const q = r ? r.qty : 0;
@@ -440,7 +477,7 @@ function renderList() {
   } else if (tab === 'nuevos') {
     list = nuevos.filter(match);
     $('#stats').textContent = list.length ? `${list.length} por acomodar en tallas` : '';
-    $('#tabHint').innerHTML = `<div class="hint">Aquí quedan los pares nuevos que todavía no tienen talla. Agrégalos con <b>“Agregar pares nuevos”</b> y luego toca <b>“Copiar a tallas”</b>. ${nuevos.length > 1 ? 'Para acomodar varios a la vez, usa <b>Seleccionar varios</b>.' : ''}</div>`;
+    $('#tabHint').innerHTML = `<div class="hint">Aquí quedan los pares nuevos que todavía no tienen talla. Agrega varios a la vez con <b>“Agregar pares nuevos”</b>, toca cada uno para ponerle nombre y precio, y luego <b>“Copiar a tallas”</b>. ${nuevos.length > 1 ? 'Para acomodar varios a la vez, usa <b>Seleccionar varios</b>.' : ''}</div>`;
     $('#selbar').hidden = !nuevos.length;
     $('#selbar').innerHTML = selecting
       ? `<button class="btn btn-ghost" id="selCancel">Cancelar</button><button class="btn btn-red" id="selCopy" ${selected.size ? '' : 'disabled'}>Copiar ${selected.size || ''} a tallas</button>`
@@ -477,10 +514,90 @@ $('#list').onclick = async e => {
   if (selecting) { selected.has(p.id) ? selected.delete(p.id) : selected.add(p.id); renderList(); return; }
   openEditor(p);
 };
-$('#newBtn').onclick = () => {
-  if (tab === 'gorras') openEditor(null, { category: 'gorra' });
-  else if (tab === 'tenis' && curSize !== 'todas') openEditor(null, { sizes: [curSize] });
-  else openEditor(null);
+$('#newBtn').onclick = () => openBulk(tab === 'gorras' ? 'gorra' : 'sneaker');
+
+/* ================= ADD MANY AT ONCE ================= */
+const UNNAMED = 'Sin nombre';
+let bk = null;   // { cat, items: [{ key, preview, path, name, state }] }
+function openBulk(cat) {
+  bk = { cat, items: [] };
+  $('#bkTitle').textContent = cat === 'gorra' ? 'Agregar gorras' : 'Agregar pares nuevos';
+  $('#bkHint').innerHTML = cat === 'gorra'
+    ? 'Elige varias fotos a la vez: <b>cada foto es una gorra</b>. Aparecen directo en <b>Gorras</b> con 1 pieza; después las editas una por una.'
+    : 'Elige varias fotos a la vez: <b>cada foto es un par</b>. Todos quedan en <b>Nuevos</b>; después los editas uno por uno y los copias a sus tallas.';
+  $('#bkBrand').value = ''; $('#bkPrice').value = ''; $('#bkMsg').innerHTML = '';
+  renderBulk();
+  $('#bulkSheet').hidden = false; $('#bulkSheet').scrollTop = 0; document.body.style.overflow = 'hidden';
+}
+function closeBulk() {
+  if (bk && bk.items.some(i => i.state === 'up') && !confirm('Todavía se están subiendo fotos. ¿Salir de todos modos?')) return;
+  if (bk) bk.items.forEach(i => URL.revokeObjectURL(i.preview));
+  $('#bulkSheet').hidden = true; document.body.style.overflow = ''; bk = null;
+}
+$('#bkClose').onclick = closeBulk; $('#bkCancel').onclick = closeBulk;
+function renderBulk() {
+  const noun = bk.cat === 'gorra' ? ['gorra', 'gorras'] : ['par', 'pares'];
+  $('#bkGrid').innerHTML = bk.items.map((it, i) => `<div class="bulk-item" data-k="${it.key}">
+      <span class="num">#${i + 1}</span>
+      <div class="photo ${it.state === 'up' ? 'busy' : ''}" style="background-image:url('${it.preview}')">
+        <button class="x" data-rm title="Quitar">✕</button></div>
+      <input class="input" data-name placeholder="Nombre (opcional)" value="${esc(it.name)}" autocomplete="off">
+      ${it.state === 'err' ? '<div class="msg err" style="margin:0;border-radius:0">No se pudo subir</div>' : ''}
+    </div>`).join('');
+  const ok = bk.items.filter(i => i.state === 'ok').length, up = bk.items.filter(i => i.state === 'up').length;
+  $('#bkSave').disabled = !ok || up > 0;
+  $('#bkSave').textContent = up ? `Subiendo fotos… (${ok}/${ok + up})` : ok ? `Agregar ${ok} ${ok === 1 ? noun[0] : noun[1]}` : 'Elige fotos';
+}
+async function addBulkFiles(files) {
+  const queue = files.map(f => {
+    const it = { key: crypto.randomUUID(), preview: URL.createObjectURL(f), file: f, name: '', state: 'up', path: null };
+    bk.items.push(it); return it;
+  });
+  renderBulk();
+  const work = async () => {
+    while (queue.length) {
+      const it = queue.shift();
+      if (!bk || !bk.items.includes(it)) continue;
+      try { it.path = await uploadPhoto(it.file, newPath()); it.state = 'ok'; }
+      catch (err) { it.state = 'err'; }
+      if (bk) renderBulk();
+    }
+  };
+  await Promise.all([work(), work(), work()]);
+}
+$('#bkFiles').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addBulkFiles(f); };
+$('#bkCam').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addBulkFiles(f); };
+$('#bkGrid').onclick = e => {
+  if (!e.target.closest('[data-rm]')) return;
+  const k = e.target.closest('.bulk-item').dataset.k;
+  const it = bk.items.find(i => i.key === k);
+  if (it && it.path) sb.storage.from('fotos').remove([it.path + '.jpg', it.path + '_t.jpg']);
+  bk.items = bk.items.filter(i => i.key !== k); renderBulk();
+};
+$('#bkGrid').oninput = e => {
+  if (!e.target.matches('[data-name]')) return;
+  const it = bk.items.find(i => i.key === e.target.closest('.bulk-item').dataset.k);
+  if (it) it.name = e.target.value;
+};
+$('#bkSave').onclick = async () => {
+  const ready = bk.items.filter(i => i.state === 'ok');
+  if (!ready.length) return;
+  const price = $('#bkPrice').value === '' ? null : Math.max(0, parseInt($('#bkPrice').value, 10) || 0);
+  const brand = $('#bkBrand').value.trim() || (bk.cat === 'gorra' ? 'Gorras G5' : 'Otros');
+  $('#bkSave').disabled = true; $('#bkSave').textContent = 'Guardando…';
+  const rows = ready.map(it => ({ name: it.name.trim() || UNNAMED, brand, category: bk.cat, price, photos: [it.path], published: true, sort: 0 }));
+  const r = await sb.from('products').insert(rows).select('id');
+  if (r.error) { $('#bkMsg').innerHTML = `<div class="msg err">No se pudo guardar: ${esc(r.error.message)}</div>`; renderBulk(); return; }
+  if (bk.cat === 'gorra') {
+    const s2 = await sb.from('product_sizes').insert(r.data.map(x => ({ product_id: x.id, size: 'Unitalla', qty: 1 })));
+    if (s2.error) toast('Gorras guardadas, pero sin existencia: ' + s2.error.message);
+  }
+  const n = ready.length, cat = bk.cat;
+  bk.items.forEach(i => URL.revokeObjectURL(i.preview));
+  $('#bulkSheet').hidden = true; document.body.style.overflow = ''; bk = null;
+  tab = cat === 'gorra' ? 'gorras' : 'nuevos';
+  toast(cat === 'gorra' ? `${n} gorra${n > 1 ? 's' : ''} agregada${n > 1 ? 's' : ''} ✓` : `${n} par${n > 1 ? 'es' : ''} en Nuevos ✓`);
+  await loadAll();
 };
 
 /* quick stock change from the list */
@@ -571,7 +688,7 @@ function openEditor(p, preset = {}) {
   ed._removedPhotos = [];
   showExtra = ed.product_sizes.some(s => s.price != null);
   $('#edTitle').textContent = p ? (ed.category === 'gorra' ? 'Editar gorra' : 'Editar tenis') : (ed.category === 'gorra' ? 'Nueva gorra' : 'Pares nuevos');
-  $('#edName').value = ed.name; $('#edBrand').value = ed.brand === 'Otros' && !p ? '' : ed.brand;
+  $('#edName').value = noName(ed) ? '' : ed.name; $('#edBrand').value = ed.brand === 'Otros' && !p ? '' : ed.brand;
   $('#edPrice').value = ed.price ?? ''; $('#edCompare').value = ed.compare_price ?? '';
   $('#edPublished').checked = ed.published;
   $('#edDelete').hidden = !p;
