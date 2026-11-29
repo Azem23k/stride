@@ -89,7 +89,44 @@ header .wrap{display:flex;align-items:center;gap:12px;height:60px}
 .card .sz span{font-size:10.5px;font-weight:700;padding:3px 6px;border-radius:6px;background:#26262b;color:#d6d6db}
 .card .flag{position:absolute;top:8px;left:8px;font-size:10px;font-weight:800;letter-spacing:.08em;padding:5px 8px;border-radius:99px;background:rgba(0,0,0,.75)}
 .card .flag.red{background:var(--red)}
-.empty{padding:60px 0;text-align:center;color:var(--mute)}
+.empty{padding:60px 0;text-align:center;color:var(--mute);grid-column:1/-1}
+.tabs{position:sticky;top:calc(60px + env(safe-area-inset-top));z-index:15;background:var(--bg);display:flex;gap:6px;padding:12px 0 4px}
+.tabs button{flex:1;padding:12px 8px;border-radius:12px;background:#141416;border:1.5px solid var(--line);font-weight:800;font-size:15px;color:#cfcfd4}
+.tabs button em{font-style:normal;font-size:12px;opacity:.6;margin-left:4px}
+.tabs button.on{background:var(--ink);color:#000;border-color:var(--ink)}
+.tabs button.hot em{opacity:1;background:var(--red);color:#fff;padding:1px 7px;border-radius:99px}
+.sizebar{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none;position:sticky;top:calc(118px + env(safe-area-inset-top));z-index:14;background:var(--bg)}
+.sizebar::-webkit-scrollbar{display:none}
+.sizebar button{flex:none;min-width:58px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);background:#101012;text-align:center}
+.sizebar button b{display:block;font-size:18px;font-weight:800;line-height:1.1}
+.sizebar button small{display:block;font-size:10.5px;color:var(--mute);font-weight:600}
+.sizebar button.on{background:var(--red);border-color:var(--red)}
+.sizebar button.on small{color:#ffd9d6}
+.sizebar button.zero{opacity:.4}
+.qty{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:10px;background:#0f0f11;border:1px solid var(--line);border-radius:10px;padding:4px}
+.qty button{width:34px;height:34px;border-radius:8px;background:#26262b;font-size:19px;font-weight:800}
+.qty span{font-weight:800;font-size:15px;text-align:center;flex:1}
+.qty span small{display:block;font-size:10px;color:var(--mute);font-weight:600}
+.qty.zero span{color:#ff6b61}
+.copy-btn{margin-top:10px;width:100%;padding:10px;border-radius:10px;background:var(--red);color:#fff;font-weight:800;font-size:13px}
+.card.sel{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
+.card .check{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.5);display:grid;place-items:center;font-size:14px;font-weight:900}
+.card.sel .check{background:var(--red);border-color:var(--red)}
+.selbar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.selbar .btn{padding:10px 14px;font-size:14px}
+.hint{font-size:13px;color:var(--mute);background:#111113;border:1px dashed #3a3a40;border-radius:12px;padding:12px 14px;margin-bottom:12px;line-height:1.45}
+.pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.pick{border:1.5px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center;background:#101012}
+.pick b{display:block;font-size:22px;font-weight:800}
+.pick small{display:block;font-size:11px;color:var(--mute);min-height:14px}
+.pick.on{border-color:var(--red);background:#1c0806}
+.pick.has{opacity:.45}
+.pick .st{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px}
+.pick .st button{width:28px;height:28px;border-radius:8px;background:#26262b;font-weight:800}
+.pick .st span{min-width:18px;font-weight:800}
+.copy-items{display:flex;gap:8px;overflow-x:auto;margin-bottom:16px}
+.copy-items div{flex:none;width:74px;text-align:center;font-size:11px;color:var(--mute)}
+.copy-items i{display:block;width:74px;height:74px;border-radius:12px;background:#222 center/cover;margin-bottom:4px}
 .fab{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,calc(env(safe-area-inset-bottom) + 10px));z-index:30;height:56px;padding:0 22px;border-radius:99px;background:var(--red);color:#fff;font-weight:800;display:flex;align-items:center;gap:8px;box-shadow:0 14px 30px rgba(225,6,0,.35)}
 
 /* editor sheet */
@@ -182,15 +219,39 @@ header .wrap{display:flex;align-items:center;gap:12px;height:60px}
   </div></header>
   <div class="wrap">
     <div id="toolsPanel" hidden></div>
+    <nav class="tabs" id="tabs">
+      <button data-t="tenis" class="on">Tenis<em id="cTenis"></em></button>
+      <button data-t="nuevos">Nuevos<em id="cNuevos"></em></button>
+      <button data-t="gorras">Gorras<em id="cGorras"></em></button>
+    </nav>
+    <div class="sizebar" id="sizebar"></div>
     <div class="toolbar">
       <label class="search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9a9aa1" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input class="input" id="q" type="search" placeholder="Buscar producto…" autocomplete="off"></label>
+        <input class="input" id="q" type="search" placeholder="Buscar…" autocomplete="off"></label>
     </div>
-    <div class="chips" id="filters"></div>
+    <div id="tabHint"></div>
+    <div class="selbar" id="selbar" hidden></div>
     <div class="stats" id="stats"></div>
     <div class="grid" id="list"></div>
   </div>
-  <button class="fab" id="newBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 5v14M5 12h14"/></svg>Nuevo producto</button>
+  <button class="fab" id="newBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 5v14M5 12h14"/></svg><span id="newLabel">Agregar pares nuevos</span></button>
+</section>
+
+<!-- ============ COPIAR A TALLAS ============ -->
+<section id="copySheet" class="sheet" hidden>
+  <header><div class="wrap">
+    <button class="icon-btn" id="cpClose" title="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h2>Copiar a tallas</h2><div class="spacer"></div>
+  </div></header>
+  <div class="body">
+    <div class="copy-items" id="cpItems"></div>
+    <div class="hint">Toca las tallas a las que quieres copiar y ajusta cuántos pares hay en cada una. Las tallas que ya tiene aparecen apagadas.</div>
+    <div class="pick-grid" id="cpGrid"></div>
+  </div>
+  <div class="bar"><div class="in">
+    <button class="btn btn-ghost" id="cpCancel" type="button">Cancelar</button>
+    <button class="btn btn-red" id="cpSave" type="button" disabled>Elige tallas</button>
+  </div></div>
 </section>
 
 <!-- ============ EDITOR ============ -->
@@ -208,13 +269,14 @@ header .wrap{display:flex;align-items:center;gap:12px;height:60px}
     <div class="field"><label for="edName">Nombre</label><input class="input" id="edName" placeholder="Ej. Jordan 1 Low Chicago" autocomplete="off"></div>
     <div class="field"><label for="edBrand">Marca</label><input class="input" id="edBrand" list="brandList" placeholder="Jordan, Nike, Adidas…" autocomplete="off"><datalist id="brandList"></datalist></div>
     <div class="field"><label>Tipo</label><div class="seg" id="edCat">
-      <button type="button" data-v="sneaker">Sneaker</button><button type="button" data-v="gorra">Gorra</button><button type="button" data-v="otro">Otro</button></div></div>
+      <button type="button" data-v="sneaker">Tenis</button><button type="button" data-v="gorra">Gorra</button></div></div>
     <div class="row">
       <div class="field"><label for="edPrice">Precio</label><input class="input" id="edPrice" type="number" inputmode="numeric" min="0" placeholder="1100"></div>
       <div class="field"><label for="edCompare">Precio antes <span style="text-transform:none;letter-spacing:0">(opcional)</span></label><input class="input" id="edCompare" type="number" inputmode="numeric" min="0" placeholder="1450"></div>
     </div>
 
     <div class="section-title">Tallas y pares <button type="button" class="link" id="edExtraToggle" style="font-size:12px">Precio por talla</button></div>
+    <div class="hint" id="edSizeHint" hidden>Puedes guardarlo sin tallas: quedará en <b>Nuevos</b> y desde ahí lo copias a las tallas que tengas.</div>
     <div class="size-rows" id="edSizes"></div>
     <div class="size-pick" id="edPick"></div>
 
@@ -247,7 +309,6 @@ const show = id => ['authView', 'pendingView', 'appView'].forEach(v => $('#' + v
 
 let SIZES = [];          // size_chart rows
 let PRODUCTS = [];       // products with product_sizes
-let filter = 'todos';
 
 /* ================= AUTH ================= */
 let authMode = 'login';
@@ -321,35 +382,158 @@ async function loadAll() {
 const pairs = p => (p.product_sizes || []).reduce((a, s) => a + s.qty, 0);
 const sizeOrder = k => (SIZES.find(s => s.key === k) || { sort: 999 }).sort;
 
+const isNew = p => p.category !== 'gorra' && !(p.product_sizes || []).length;
+const isTenis = p => p.category !== 'gorra' && (p.product_sizes || []).length > 0;
+const sizeRow = (p, k) => (p.product_sizes || []).find(s => s.size === k);
+let tab = 'tenis', curSize = 'todas', selecting = false;
+const selected = new Set();
+
+function cardHtml(p, extra) {
+  const flag = !p.published ? '<span class="flag">OCULTO</span>' : '';
+  const ph = p.photos[0] ? `<div class="ph" style="background-image:url('${photoUrl(p.photos[0])}')"></div>` : '<div class="ph none">Sin foto</div>';
+  const check = selecting ? `<span class="check">${selected.has(p.id) ? '✓' : ''}</span>` : '';
+  return `<div class="card ${selected.has(p.id) ? 'sel' : ''}" data-id="${p.id}" role="button" tabindex="0">${flag}${check}${ph}<div class="info"><div class="b">${esc(p.brand)}</div><h4>${esc(p.name)}</h4>
+    <div class="p">${money(p.price)}${p.compare_price ? `<s>${money(p.compare_price)}</s>` : ''}</div>${extra || ''}</div></div>`;
+}
+const qtyHtml = (p, k, label) => {
+  const r = sizeRow(p, k); const q = r ? r.qty : 0;
+  return `<div class="qty ${q ? '' : 'zero'}" data-size="${esc(k)}"><button type="button" data-q="-1" aria-label="Quitar un par">−</button>
+    <span>${q ? q + (q === 1 ? ' par' : ' pares') : 'Agotado'}<small>${esc(label)}</small></span><button type="button" data-q="1" aria-label="Agregar un par">+</button></div>`;
+};
+
 function renderList() {
   const q = $('#q').value.trim().toLowerCase();
-  const groups = {
-    todos: () => true,
-    sneaker: p => p.category === 'sneaker', gorra: p => p.category === 'gorra', otro: p => p.category === 'otro',
-    agotado: p => pairs(p) === 0, oculto: p => !p.published
-  };
-  const labels = { todos: 'Todos', sneaker: 'Sneakers', gorra: 'Gorras', otro: 'Otros', agotado: 'Agotados', oculto: 'Ocultos' };
-  const base = PRODUCTS.filter(p => !q || (p.name + ' ' + p.brand).toLowerCase().includes(q));
-  $('#filters').innerHTML = Object.keys(groups).map(k => {
-    const n = base.filter(groups[k]).length;
-    return (n || k === 'todos' || k === filter) ? `<button class="chip ${k === filter ? 'on' : ''}" data-f="${k}">${labels[k]}<em>${n}</em></button>` : '';
-  }).join('');
-  const list = base.filter(groups[filter]);
-  const totalPairs = PRODUCTS.reduce((a, p) => a + pairs(p), 0);
-  $('#stats').textContent = `${PRODUCTS.length} productos · ${totalPairs} pares en existencia`;
-  $('#list').innerHTML = list.length ? list.map(p => {
-    const sz = (p.product_sizes || []).filter(s => s.qty > 0).sort((a, b) => sizeOrder(a.size) - sizeOrder(b.size));
-    const flag = !p.published ? '<span class="flag">OCULTO</span>' : !pairs(p) ? '<span class="flag red">AGOTADO</span>' : '';
-    const ph = p.photos[0] ? `<div class="ph" style="background-image:url('${photoUrl(p.photos[0])}')"></div>` : '<div class="ph none">Sin foto</div>';
-    return `<button class="card" data-id="${p.id}">${flag}${ph}<div class="info"><div class="b">${esc(p.brand)}</div><h4>${esc(p.name)}</h4>
-      <div class="p">${money(p.price)}${p.compare_price ? `<s>${money(p.compare_price)}</s>` : ''}</div>
-      <div class="sz">${sz.slice(0, 8).map(s => `<span>${esc(s.size)}${s.qty > 1 ? ' ×' + s.qty : ''}</span>`).join('')}${sz.length > 8 ? `<span>+${sz.length - 8}</span>` : ''}</div></div></button>`;
-  }).join('') : `<div class="empty">${PRODUCTS.length ? 'No hay productos con este filtro.' : 'Todavía no hay productos. Toca “Nuevo producto” o importa tu catálogo desde ⚙︎.'}</div>`;
+  const match = p => !q || (p.name + ' ' + p.brand).toLowerCase().includes(q);
+  const tenis = PRODUCTS.filter(isTenis), nuevos = PRODUCTS.filter(isNew), gorras = PRODUCTS.filter(p => p.category === 'gorra');
+  $('#cTenis').textContent = tenis.length; $('#cNuevos').textContent = nuevos.length; $('#cGorras').textContent = gorras.length;
+  document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === tab); });
+  $('#tabs [data-t="nuevos"]').classList.toggle('hot', nuevos.length > 0);
+  $('#newLabel').textContent = tab === 'gorras' ? 'Nueva gorra' : 'Agregar pares nuevos';
+  $('#q').placeholder = tab === 'gorras' ? 'Buscar gorra…' : 'Buscar tenis…';
+  $('#sizebar').hidden = tab !== 'tenis';
+  if (tab !== 'nuevos') { selecting = false; selected.clear(); }
+
+  let list = [], html;
+  if (tab === 'tenis') {
+    const shoeSizes = SIZES.filter(s => s.key !== 'Unitalla');
+    const count = k => tenis.filter(p => { const r = sizeRow(p, k); return r && r.qty > 0; }).length;
+    $('#sizebar').innerHTML = `<button data-s="todas" class="${curSize === 'todas' ? 'on' : ''}"><b>Todas</b><small>${tenis.length} mod.</small></button>` +
+      shoeSizes.map(s => { const n = count(s.key); return `<button data-s="${esc(s.key)}" class="${curSize === s.key ? 'on' : ''} ${n ? '' : 'zero'}"><b>${esc(s.key)}</b><small>${n} mod.</small></button>`; }).join('');
+    if (curSize === 'todas') {
+      list = tenis.filter(match);
+      const totalPairs = list.reduce((a, p) => a + pairs(p), 0);
+      $('#stats').textContent = `${list.length} modelos · ${totalPairs} pares en todas las tallas`;
+      html = list.map(p => {
+        const sz = p.product_sizes.filter(s => s.qty > 0).sort((a, b) => sizeOrder(a.size) - sizeOrder(b.size));
+        return cardHtml(p, `<div class="sz">${sz.slice(0, 8).map(s => `<span>${esc(s.size)}${s.qty > 1 ? ' ×' + s.qty : ''}</span>`).join('')}${sz.length > 8 ? `<span>+${sz.length - 8}</span>` : ''}${!sz.length ? '<span style="color:#ff6b61">Agotado</span>' : ''}</div>`);
+      }).join('');
+    } else {
+      list = tenis.filter(p => sizeRow(p, curSize) && match(p))
+        .sort((a, b) => (sizeRow(b, curSize).qty > 0) - (sizeRow(a, curSize).qty > 0));
+      const pr = list.reduce((a, p) => a + sizeRow(p, curSize).qty, 0);
+      const ch = SIZES.find(s => s.key === curSize) || {};
+      $('#stats').textContent = `Talla ${curSize}${ch.us ? (/cm/.test(ch.us) ? ' · ' + ch.us : ' · ' + ch.us + ' US') : ''} · ${list.length} modelos · ${pr} pares`;
+      html = list.map(p => cardHtml(p, qtyHtml(p, curSize, 'talla ' + curSize))).join('');
+    }
+    $('#tabHint').innerHTML = '';
+    $('#selbar').hidden = true;
+  } else if (tab === 'nuevos') {
+    list = nuevos.filter(match);
+    $('#stats').textContent = list.length ? `${list.length} por acomodar en tallas` : '';
+    $('#tabHint').innerHTML = `<div class="hint">Aquí quedan los pares nuevos que todavía no tienen talla. Agrégalos con <b>“Agregar pares nuevos”</b> y luego toca <b>“Copiar a tallas”</b>. ${nuevos.length > 1 ? 'Para acomodar varios a la vez, usa <b>Seleccionar varios</b>.' : ''}</div>`;
+    $('#selbar').hidden = !nuevos.length;
+    $('#selbar').innerHTML = selecting
+      ? `<button class="btn btn-ghost" id="selCancel">Cancelar</button><button class="btn btn-red" id="selCopy" ${selected.size ? '' : 'disabled'}>Copiar ${selected.size || ''} a tallas</button>`
+      : `<span class="stats" style="margin:0">Toca uno para editarlo</span><button class="btn btn-ghost" id="selStart">Seleccionar varios</button>`;
+    html = list.map(p => cardHtml(p, selecting ? '' : `<button type="button" class="copy-btn" data-copy>Copiar a tallas</button>`)).join('');
+  } else {
+    list = gorras.filter(match);
+    const pr = list.reduce((a, p) => a + pairs(p), 0);
+    $('#stats').textContent = `${list.length} gorras · ${pr} en existencia`;
+    $('#tabHint').innerHTML = ''; $('#selbar').hidden = true;
+    html = list.map(p => cardHtml(p, qtyHtml(p, (p.product_sizes[0] || {}).size || 'Unitalla', 'en existencia'))).join('');
+  }
+  $('#list').innerHTML = html || `<div class="empty">${
+    tab === 'nuevos' ? 'No hay pares nuevos pendientes. 👌' :
+    tab === 'gorras' ? 'No hay gorras.' :
+    !PRODUCTS.length ? 'Todavía no hay productos. Toca “Agregar pares nuevos” o importa tu catálogo desde ⚙︎.' :
+    curSize === 'todas' ? 'Sin resultados.' : `No hay tenis en talla ${esc(curSize)}.`}</div>`;
 }
-$('#filters').onclick = e => { const c = e.target.closest('.chip'); if (c) { filter = c.dataset.f; renderList(); } };
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; $('#q').value = ''; renderList(); window.scrollTo(0, 0); } };
+$('#sizebar').onclick = e => { const b = e.target.closest('button'); if (b) { curSize = b.dataset.s; renderList(); } };
 $('#q').oninput = renderList;
-$('#list').onclick = e => { const c = e.target.closest('.card'); if (c) openEditor(PRODUCTS.find(p => p.id === c.dataset.id)); };
-$('#newBtn').onclick = () => openEditor(null);
+$('#selbar').onclick = e => {
+  if (e.target.closest('#selStart')) { selecting = true; selected.clear(); renderList(); }
+  else if (e.target.closest('#selCancel')) { selecting = false; selected.clear(); renderList(); }
+  else if (e.target.closest('#selCopy')) openCopy(PRODUCTS.filter(p => selected.has(p.id)));
+};
+$('#list').onclick = async e => {
+  const c = e.target.closest('.card'); if (!c) return;
+  const p = PRODUCTS.find(x => x.id === c.dataset.id);
+  const qb = e.target.closest('[data-q]');
+  if (qb) { const box = qb.closest('.qty'); changeQty(p, box.dataset.size, +qb.dataset.q); return; }
+  if (e.target.closest('[data-copy]')) { openCopy([p]); return; }
+  if (selecting) { selected.has(p.id) ? selected.delete(p.id) : selected.add(p.id); renderList(); return; }
+  openEditor(p);
+};
+$('#newBtn').onclick = () => {
+  if (tab === 'gorras') openEditor(null, { category: 'gorra' });
+  else if (tab === 'tenis' && curSize !== 'todas') openEditor(null, { sizes: [curSize] });
+  else openEditor(null);
+};
+
+/* quick stock change from the list */
+async function changeQty(p, size, d) {
+  const r = sizeRow(p, size); if (!r) return;
+  const before = r.qty; r.qty = Math.max(0, r.qty + d);
+  if (r.qty === before) return;
+  renderList();
+  const res = await sb.from('product_sizes').update({ qty: r.qty }).eq('product_id', p.id).eq('size', size);
+  if (res.error) { r.qty = before; renderList(); toast('No se pudo guardar: ' + res.error.message); }
+}
+
+/* ================= COPY TO SIZES ================= */
+let cpItems = [], cpSel = {};
+function openCopy(items) {
+  cpItems = items; cpSel = {};
+  $('#cpItems').innerHTML = items.map(p => `<div><i style="background-image:url('${p.photos[0] ? photoUrl(p.photos[0]) : ''}')"></i>${esc(p.name)}</div>`).join('');
+  renderCopy();
+  $('#copySheet').hidden = false; document.body.style.overflow = 'hidden';
+}
+function closeCopy() { $('#copySheet').hidden = true; document.body.style.overflow = ''; }
+function renderCopy() {
+  const single = cpItems.length === 1 ? cpItems[0] : null;
+  $('#cpGrid').innerHTML = SIZES.filter(s => s.key !== 'Unitalla').map(s => {
+    const has = single && sizeRow(single, s.key);
+    const q = cpSel[s.key];
+    const sub = has ? `ya tiene ${has.qty}` : s.us ? (/cm/.test(s.us) ? s.us : s.us + ' US') : '';
+    return `<div class="pick ${q ? 'on' : ''} ${has ? 'has' : ''}" data-k="${esc(s.key)}" role="button"><b>${esc(s.key)}</b><small>${esc(sub)}</small>
+      ${q ? `<div class="st"><button type="button" data-d="-1">−</button><span>${q}</span><button type="button" data-d="1">+</button></div>` : ''}</div>`;
+  }).join('');
+  const n = Object.keys(cpSel).length, pairsN = Object.values(cpSel).reduce((a, b) => a + b, 0) * cpItems.length;
+  $('#cpSave').disabled = !n;
+  $('#cpSave').textContent = n ? `Copiar a ${n} talla${n > 1 ? 's' : ''} (${pairsN} par${pairsN > 1 ? 'es' : ''})` : 'Elige tallas';
+}
+$('#cpGrid').onclick = e => {
+  const cell = e.target.closest('.pick'); if (!cell || cell.classList.contains('has')) return;
+  const k = cell.dataset.k, d = e.target.closest('[data-d]');
+  if (d) { cpSel[k] = (cpSel[k] || 1) + +d.dataset.d; if (cpSel[k] <= 0) delete cpSel[k]; }
+  else if (cpSel[k]) delete cpSel[k]; else cpSel[k] = 1;
+  renderCopy();
+};
+$('#cpClose').onclick = closeCopy; $('#cpCancel').onclick = closeCopy;
+$('#cpSave').onclick = async () => {
+  const rows = [];
+  for (const p of cpItems) for (const [size, qty] of Object.entries(cpSel)) if (!sizeRow(p, size)) rows.push({ product_id: p.id, size, qty });
+  if (!rows.length) { closeCopy(); return; }
+  $('#cpSave').disabled = true; $('#cpSave').textContent = 'Copiando…';
+  const r = await sb.from('product_sizes').insert(rows);
+  if (r.error) { toast('No se pudo copiar: ' + r.error.message); renderCopy(); return; }
+  const n = Object.keys(cpSel).length;
+  closeCopy(); selecting = false; selected.clear();
+  toast(`Copiado a ${n} talla${n > 1 ? 's' : ''} ✓`);
+  await loadAll();
+};
 
 /* ================= PHOTOS ================= */
 function loadImage(src) {
@@ -380,11 +564,12 @@ const newPath = () => 'p/' + crypto.randomUUID();
 /* ================= EDITOR ================= */
 let ed = null;   // working copy
 let showExtra = false;
-function openEditor(p) {
-  ed = p ? JSON.parse(JSON.stringify(p)) : { id: null, name: '', brand: '', category: 'sneaker', price: null, compare_price: null, photos: [], published: true, product_sizes: [] };
+function openEditor(p, preset = {}) {
+  ed = p ? JSON.parse(JSON.stringify(p)) : { id: null, name: '', brand: '', category: preset.category || 'sneaker', price: null, compare_price: null, photos: [], published: true, product_sizes: (preset.sizes || []).map(size => ({ size, qty: 1 })) };
+  if (ed.category === 'otro') ed.category = 'sneaker';
   ed._removedPhotos = [];
   showExtra = ed.product_sizes.some(s => s.price != null);
-  $('#edTitle').textContent = p ? 'Editar producto' : 'Nuevo producto';
+  $('#edTitle').textContent = p ? (ed.category === 'gorra' ? 'Editar gorra' : 'Editar tenis') : (ed.category === 'gorra' ? 'Nueva gorra' : 'Pares nuevos');
   $('#edName').value = ed.name; $('#edBrand').value = ed.brand === 'Otros' && !p ? '' : ed.brand;
   $('#edPrice').value = ed.price ?? ''; $('#edCompare').value = ed.compare_price ?? '';
   $('#edPublished').checked = ed.published;
@@ -401,7 +586,9 @@ $('#edClose').onclick = closeEditor; $('#edCancel').onclick = closeEditor;
 function setCat(v) {
   ed.category = v;
   document.querySelectorAll('#edCat button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  if (v === 'gorra' && !ed.product_sizes.length) { ed.product_sizes.push({ size: 'Unitalla', qty: 1 }); renderSizes(); }
+  if (v === 'gorra' && !ed.product_sizes.length) ed.product_sizes.push({ size: 'Unitalla', qty: 1 });
+  if (v !== 'gorra') ed.product_sizes = ed.product_sizes.filter(x => x.size !== 'Unitalla');
+  if ($('#edSizes').childElementCount || v === 'gorra') renderSizes();
 }
 $('#edCat').onclick = e => { const b = e.target.closest('button'); if (b) setCat(b.dataset.v); };
 
@@ -434,6 +621,7 @@ $('#fileIn').onchange = async e => {
 };
 
 function renderSizes() {
+  $('#edSizeHint').hidden = !(ed.category !== 'gorra' && !ed.product_sizes.length);
   const rows = ed.product_sizes.slice().sort((a, b) => sizeOrder(a.size) - sizeOrder(b.size));
   ed.product_sizes = rows;
   $('#edSizes').innerHTML = rows.map((s, i) => {
@@ -494,7 +682,10 @@ $('#edSave').onclick = async () => {
     // remove deleted uploaded photos (only our own uploads)
     const own = ed._removedPhotos.filter(p => p.startsWith('p/'));
     if (own.length) await sb.storage.from('fotos').remove(own.flatMap(p => [p + '.jpg', p + '_t.jpg']));
-    closeEditor(); toast('Guardado ✓'); await loadAll();
+    const wentToNew = ed.category !== 'gorra' && !ed.product_sizes.length;
+    closeEditor(); toast(wentToNew ? 'Guardado en Nuevos — cópialo a sus tallas' : 'Guardado ✓');
+    if (wentToNew) tab = 'nuevos';
+    await loadAll();
   } catch (err) {
     $('#edMsg').innerHTML = `<div class="msg err">No se pudo guardar: ${esc(err.message || err)}</div>`; $('#editor').scrollTop = 0;
   } finally { $('#edSave').disabled = false; $('#edSave').textContent = 'Guardar'; }
