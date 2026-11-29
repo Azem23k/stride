@@ -460,7 +460,8 @@ function renderList() {
     curSize === 'todas' ? 'Sin resultados.' : `No hay tenis en talla ${esc(curSize)}.`}</div>`;
 }
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; $('#q').value = ''; renderList(); window.scrollTo(0, 0); } };
-$('#sizebar').onclick = e => { const b = e.target.closest('button'); if (b) { curSize = b.dataset.s; renderList(); } };
+$('#sizebar').onclick = e => { const b = e.target.closest('button'); if (b) { curSize = b.dataset.s; renderList();
+  const on = $('#sizebar .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } };
 $('#q').oninput = renderList;
 $('#selbar').onclick = e => {
   if (e.target.closest('#selStart')) { selecting = true; selected.clear(); renderList(); }
