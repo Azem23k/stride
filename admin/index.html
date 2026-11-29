@@ -398,7 +398,7 @@ function cardHtml(p, extra) {
 const qtyHtml = (p, k, label) => {
   const r = sizeRow(p, k); const q = r ? r.qty : 0;
   return `<div class="qty ${q ? '' : 'zero'}" data-size="${esc(k)}"><button type="button" data-q="-1" aria-label="Quitar un par">−</button>
-    <span>${q ? q + (q === 1 ? ' par' : ' pares') : 'Agotado'}<small>${esc(label)}</small></span><button type="button" data-q="1" aria-label="Agregar un par">+</button></div>`;
+    <span>${q ? q + (p.category === 'gorra' ? (q === 1 ? ' pieza' : ' piezas') : (q === 1 ? ' par' : ' pares')) : 'Agotado'}<small>${esc(label)}</small></span><button type="button" data-q="1" aria-label="Agregar un par">+</button></div>`;
 };
 
 function renderList() {
@@ -449,7 +449,7 @@ function renderList() {
   } else {
     list = gorras.filter(match);
     const pr = list.reduce((a, p) => a + pairs(p), 0);
-    $('#stats').textContent = `${list.length} gorras · ${pr} en existencia`;
+    $('#stats').textContent = `${list.length} gorras · ${pr} piezas en existencia`;
     $('#tabHint').innerHTML = ''; $('#selbar').hidden = true;
     html = list.map(p => cardHtml(p, qtyHtml(p, (p.product_sizes[0] || {}).size || 'Unitalla', 'en existencia'))).join('');
   }
