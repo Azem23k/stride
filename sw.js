@@ -2,8 +2,8 @@
    - catalog (Supabase API): network first, falls back to the saved copy.
    - page files: served from cache, refreshed in the background.
    - product photos (Supabase Storage / QuickSell CDN): cached as you browse. */
-const SHELL = 'stride-shell-v3', DATA = 'stride-data', IMGS = 'stride-imgs';
-const FILES = ['./', 'index.html', 'config.js', 'catalog.js', 'fonts/OldLondon.ttf', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon.png'];
+const SHELL = 'stride-shell-v4', DATA = 'stride-data', IMGS = 'stride-imgs';
+const FILES = ['./', 'index.html', 'tallas.html', 'modelos.html', 'gorras.html', 'contacto.html', 'styles.css', 'app.js', 'config.js', 'catalog.js', 'img/local-interior.jpg', 'img/local-exterior.jpg', 'fonts/OldLondon.ttf', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

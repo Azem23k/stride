@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="description" content="Todos los modelos de tenis disponibles en Stride Sneakers Matamoros.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stride">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Modelos · Stride Sneakers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-needs-catalog>
+
+<nav>
+  <div class="wrap">
+    <a href="./" class="logo">Stride</a>
+    <ul>
+      <li><a href="./">Portada</a></li>
+      <li><a href="tallas.html">Por talla</a></li>
+      <li><a href="modelos.html">Modelos</a></li>
+      <li><a href="gorras.html">Gorras</a></li>
+      <li><a href="contacto.html">Contacto</a></li>
+    </ul>
+    <a class="nav-cta" data-wa target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.2-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg> Pedir por WhatsApp</a>
+  </div>
+</nav>
+
+<section class="wrap page-head">
+  <div class="num">03 — Modelos</div>
+  <h1>Todos los<br>modelos</h1>
+  <p>Cada modelo por separado, con las tallas en las que lo tenemos. Toca uno para ver fotos y elegir talla.</p>
+</section>
+
+<section class="block first">
+  <div class="wrap">
+    <div class="model-tools">
+      <label class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9a9aa1" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Buscar modelo: Jordan 1, Samba, Shox…" autocomplete="off">
+      </label>
+      <select class="sort" id="sortModels" aria-label="Ordenar modelos">
+        <option value="rel">Más tallas disponibles</option>
+        <option value="asc">Precio: menor a mayor</option>
+        <option value="desc">Precio: mayor a menor</option>
+        <option value="az">Nombre A–Z</option>
+      </select>
+    </div>
+    <div class="chips" id="brandChipsModels" style="margin-bottom:26px"></div>
+    <div class="grid" id="modelGrid"><div class="loading">Cargando modelos…</div></div>
+    <div class="more-wrap"><button class="btn btn-ghost" id="moreBtn" style="display:none">Cargar más</button></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div class="big">Stride</div>
+      <div>
+        <h5>Contacto</h5>
+        <ul>
+          <li><a data-wa="Hola Stride 👋" target="_blank" rel="noopener">WhatsApp +52 868 349 5264</a></li>
+          <li><a href="mailto:sneakersstride@gmail.com">sneakersstride@gmail.com</a></li>
+          <li><a data-maps target="_blank" rel="noopener"><span data-address></span></a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Explorar</h5>
+        <ul>
+          <li><a href="tallas.html">Buscar por talla</a></li>
+          <li><a href="modelos.html">Todos los modelos</a></li>
+          <li><a href="gorras.html">Gorras</a></li>
+          <li><a href="contacto.html">Cómo llegar</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="copy"><span>© Stride Sneakers · Matamoros, Tamaulipas</span><span>Precios en MXN · Disponibilidad sujeta a confirmación</span></div>
+  </div>
+</footer>
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="shade" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <button class="close" data-close aria-label="Cerrar"><svg width="16" height="16" viewBox="0 0 24 24" stroke="#fff" stroke-width="2.5"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+    <div class="gal">
+      <div class="main-img"><img id="mImg" alt=""></div>
+      <div class="thumbs" id="mThumbs"></div>
+    </div>
+    <div class="det">
+      <div class="brand" id="mBrand"></div>
+      <h3 id="mTitle"></h3>
+      <div class="price" id="mPrice"></div>
+      <h6>Tallas disponibles</h6>
+      <div class="sizes" id="mSizes"></div>
+      <div class="stock" id="mStock"></div>
+      <h6 style="margin-top:22px"> </h6>
+      <a class="btn btn-red" id="mBuy" target="_blank" rel="noopener" aria-disabled="true">Elige una talla</a>
+      <div class="note">Te atendemos por WhatsApp para confirmar disponibilidad y envío.</div>
+    </div>
+  </div>
+</div>
+
+<div class="sync" id="sync" hidden><i></i><span id="syncText">Cargando catálogo…</span><button id="syncBtn" title="Actualizar ahora">Actualizar</button></div>
+
+<script src="config.js"></script>
+<script src="catalog.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
