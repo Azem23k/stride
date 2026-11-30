@@ -54,11 +54,6 @@ function boot(D) {
   /* portada */
   if ($('#heroImg1')) { $('#heroImg1').src = img(pickImg(0, '-OXPTK_z8SpmURaGx3dR'), true); $('#heroImg2').src = img(pickImg(1, '-OwA-NdFCnge9vrbjcwd')); }
   if ($('#ft1')) { $('#ft1').src = img(pickImg(2, '-NloyR3947mmWOsUhz0y')); $('#ft2').src = img(pickImg(3, '-OqgxpHE0v4mNRTobOjU')); }
-  if ($('#tileTallas')) {
-    $('#tileTallas').src = img(pickImg(4, anyImgs[0]), true);
-    $('#tileModelos').src = img(anyImgs[7] || anyImgs[1], true);
-    if (caps[0]) $('#tileGorras').src = img(caps[0].img, true);
-  }
 
   /* cards */
   function productCard(it) {

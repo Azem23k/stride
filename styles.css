@@ -258,6 +258,10 @@ section.block.first{padding-top:28px}
 .tile:hover img{transform:scale(1.05)}
 .tile::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.85))}
 .tile .t{position:absolute;left:22px;right:22px;bottom:20px;z-index:2}
+.tile.illu{background:rgb(4,4,6);border-color:#1e1e22}
+.tile.illu img{object-fit:contain}
+.tile.illu::after{background:linear-gradient(180deg,rgba(0,0,0,0) 60%,rgba(0,0,0,.55))}
+.tile.illu:hover{border-color:#3a1210}
 .tile .t small{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--red2)}
 .tile .t b{display:block;font-family:var(--display);font-weight:400;font-size:46px;line-height:.95;text-transform:uppercase;margin-top:6px}
 .tile .t span{display:inline-block;margin-top:10px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
@@ -287,8 +291,8 @@ section.block.first{padding-top:28px}
   nav .wrap{flex-wrap:wrap;height:auto;padding-top:12px;gap:12px 16px}
   nav ul{display:flex;order:3;width:100%;overflow-x:auto;gap:22px;padding:4px 0 12px;scrollbar-width:none}
   nav ul::-webkit-scrollbar{display:none}
-  .tiles{grid-template-columns:1fr 1fr}
-  .tiles .tile:first-child{grid-column:1/-1;aspect-ratio:16/10}
+  .tiles{grid-template-columns:1fr}
+  .tiles .tile{aspect-ratio:16/11}
   .visit{grid-template-columns:1fr}
   .visit .photo{min-height:300px}
   .contact-grid{grid-template-columns:1fr}
