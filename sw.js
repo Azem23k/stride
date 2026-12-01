@@ -2,7 +2,7 @@
    - catalog (Supabase API): network first, falls back to the saved copy.
    - page files: served from cache, refreshed in the background.
    - product photos (Supabase Storage / QuickSell CDN): cached as you browse. */
-const SHELL = 'stride-shell-v5', DATA = 'stride-data', IMGS = 'stride-imgs';
+const SHELL = 'stride-shell-v6', DATA = 'stride-data', IMGS = 'stride-imgs';
 const FILES = ['./', 'index.html', 'tallas.html', 'modelos.html', 'gorras.html', 'contacto.html', 'styles.css', 'app.js', 'config.js', 'catalog.js', 'img/local-interior.jpg', 'img/local-exterior.jpg', 'img/tiles/tallas.jpg', 'img/tiles/modelos.jpg', 'img/tiles/gorras.jpg', 'fonts/OldLondon.ttf', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon.png'];
 
 self.addEventListener('install', e => {
@@ -40,7 +40,7 @@ self.addEventListener('fetch', e => {
   }
   if (url.hostname.endsWith('quicksell.co')) { e.respondWith(cacheFirst(req)); return; }
 
-  if (url.origin === location.origin && !url.pathname.includes('/admin/')) {
+  if (url.origin === location.origin && !url.pathname.includes('/admin/') && !url.pathname.includes('/video/')) {
     e.respondWith(caches.open(SHELL).then(async c => {
       const hit = await c.match(req, { ignoreSearch: true });
       const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit);

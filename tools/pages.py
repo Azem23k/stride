@@ -120,6 +120,22 @@ VISIT = f'''<section class="block">
   </div>
 </section>'''
 
+
+ROUTE = '''<section class="block route-sec">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div><div class="num">Cómo llegar</div><h2>Desde<br>Plaza Fiesta</h2></div>
+      <p>Mira el recorrido a pie desde la Calle Sexta: unos 5 minutos caminando hasta Plaza Atoyac. Estamos en la planta alta, al final de la plaza.</p>
+    </div>
+    <div class="route reveal">
+      <video controls playsinline preload="none" poster="video/como-llegar.jpg" aria-label="Video: cómo llegar a Stride desde Plaza Fiesta">
+        <source src="video/como-llegar.mp4" type="video/mp4">
+      </video>
+    </div>
+    <p class="route-note">Imágenes: Google Street View</p>
+  </div>
+</section>'''
+
 def page(fname, title, desc, body, needs_catalog=True, modal=False, extra=''):
     attr = ' data-needs-catalog' if needs_catalog else ''
     html = f'''{head(title, desc)}
@@ -189,6 +205,8 @@ page('index.html', 'Stride Sneakers · Matamoros', 'Stride Sneakers en Matamoros
     <div class="imgs"><img id="ft1" alt=""><img id="ft2" alt=""></div>
   </div>
 </section>
+
+{ROUTE}
 
 {VISIT}''', needs_catalog=False)
 
@@ -304,4 +322,6 @@ page('contacto.html', 'Contacto · Stride Sneakers', 'Dirección, WhatsApp y có
       <div style="background-image:url('img/local-exterior.jpg')" role="img" aria-label="Fachada de la tienda"></div>
     </div>
   </div>
-</section>''', needs_catalog=False)
+</section>
+
+{ROUTE}''', needs_catalog=False)

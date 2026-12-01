@@ -635,8 +635,15 @@ async function deleteSelected() {
 /* quick stock change from the list */
 async function changeQty(p, size, d) {
   const r = sizeRow(p, size); if (!r) return;
-  const before = r.qty; r.qty = Math.max(0, r.qty + d);
-  if (r.qty === before) return;
+  const before = r.qty, after = Math.max(0, r.qty + d);
+  if (after === before) return;
+  if (after < before) {   // quitar pares siempre pide confirmación
+    const where = size === 'Unitalla' ? '' : ` en talla ${size}`;
+    const ok = await ask(`¿Quitar 1 par de "${p.name}"${where}?`, {
+      sub: after === 0 ? 'Quedará agotado' + (where ? where : '') + '.' : (after === 1 ? 'Quedará 1 par.' : `Quedarán ${after} pares.`), ok: 'Sí, quitar' });
+    if (!ok) return;
+  }
+  r.qty = after;
   renderList();
   const res = await sb.from('product_sizes').update({ qty: r.qty }).eq('product_id', p.id).eq('size', size);
   if (res.error) { r.qty = before; renderList(); toast('No se pudo guardar: ' + res.error.message); }
@@ -718,6 +725,7 @@ function openEditor(p, preset = {}) {
   ed = p ? JSON.parse(JSON.stringify(p)) : { id: null, name: '', brand: '', category: preset.category || 'sneaker', price: null, compare_price: null, photos: [], published: true, product_sizes: (preset.sizes || []).map(size => ({ size, qty: 1 })) };
   if (ed.category === 'otro') ed.category = 'sneaker';
   ed._removedPhotos = [];
+  ed._origSizes = p ? (p.product_sizes || []).map(s => ({ size: s.size, qty: s.qty })) : [];
   showExtra = ed.product_sizes.some(s => s.price != null);
   $('#edTitle').textContent = p ? (ed.category === 'gorra' ? 'Editar gorra' : 'Editar tenis') : (ed.category === 'gorra' ? 'Nueva gorra' : 'Pares nuevos');
   $('#edName').value = noName(ed) ? '' : ed.name; $('#edBrand').value = ed.brand === 'Otros' && !p ? '' : ed.brand;
@@ -816,6 +824,16 @@ $('#edSave').onclick = async () => {
     photos: ed.photos, published: $('#edPublished').checked
   };
   if (row.compare_price && row.price && row.compare_price <= row.price) row.compare_price = null;
+  // si se quitaron pares o tallas, confirmar antes de guardar
+  const lost = [];
+  for (const o of ed._origSizes || []) {
+    if (!o.qty) continue;
+    const n = ed.product_sizes.find(s => s.size === o.size);
+    const label = o.size === 'Unitalla' ? 'Existencia' : 'Talla ' + o.size;
+    if (!n) lost.push(`${label}: se quita (tenía ${o.qty})`);
+    else if (n.qty < o.qty) lost.push(`${label}: ${o.qty} → ${n.qty}${n.qty === 0 ? ' (agotado)' : ''}`);
+  }
+  if (lost.length && !await ask('¿Guardar y quitar estos pares?', { sub: lost.join(' · '), ok: 'Sí, guardar' })) return;
   $('#edSave').disabled = true; $('#edSave').textContent = 'Guardando…';
   try {
     let id = ed.id;
