@@ -294,3 +294,13 @@ function boot(D) {
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 })();
+
+/* "Cómo llegar" video: inside the Mac app, play it from the website (the app's own scheme can't stream video). */
+(() => {
+  const v = document.querySelector('.route video');
+  if (!v || !(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.stride)) return;
+  const base = 'https://azem23k.github.io/stride/video/';
+  v.poster = base + 'como-llegar.jpg';
+  v.querySelector('source').src = base + 'como-llegar.mp4';
+  v.load();
+})();
