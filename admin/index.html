@@ -883,7 +883,13 @@ $('#toolsBtn').onclick = () => $('#toolsPanel').hidden ? openTools() : ($('#tool
 function openTools() {
   const tp = $('#toolsPanel');
   tp.hidden = false;
-  tp.innerHTML = `<div class="panel">
+  tp.innerHTML = `${SPLIT_DONE() ? '' : `<div class="panel" id="splitPanel">
+      <h3>Separar pares mezclados</h3>
+      <p>Al importar de QuickSell se juntaron en uno solo algunos pares con el mismo nombre pero diferente colorway (Jordan 1, Coach, NB 9060…). Este botón los separa, cada uno con su foto. Solo toca los pares que todavía tienes.</p>
+      <button class="btn btn-red" id="splitBtn">Separar pares</button>
+      <div class="log" id="splitLog" hidden></div>
+    </div>`}
+    <div class="panel">
       <h3>Importar catálogo de QuickSell</h3>
       <p>Copia una sola vez todos los productos que hoy están en QuickSell (fotos, precios, tallas y gorras) a tu panel. Si se interrumpe, puedes volver a tocarlo: no duplica lo que ya se copió.</p>
       <button class="btn btn-red" id="impBtn">Importar ahora</button>
@@ -893,6 +899,62 @@ function openTools() {
   sb.auth.getUser().then(({ data }) => { $('#meLine').textContent = data.user ? data.user.email : ''; });
   $('#logout').onclick = () => sb.auth.signOut();
   $('#impBtn').onclick = importQuickSell;
+  if ($('#splitBtn')) $('#splitBtn').onclick = splitMixed;
+}
+
+/* ===== One-time fix: QuickSell listings with the same name but a different colorway were merged into one product.
+   Each entry: product id, new name, sizes it keeps (and their new qty), and the products to create with their QuickSell photos.
+   `expect` is the stock when the fix was prepared: if a product changed since, it is skipped and reported. ===== */
+const SPLIT_PLAN = [{"id":"0cb02f5b-84e0-4674-b939-4c2e451c1ae9","rename":"Jordan 1 Mid Blanco/Rojo","keep":["8.5"],"new":[{"name":"Jordan 1 Mid Azul cielo","sizes":[["4",1]],"imgs":["-OXPTK_z8SpmURaGx3dR"]},{"name":"Jordan 1 Mid Morado","sizes":[["2",1]],"imgs":["-OXPTNIOLQB1rbxrlW4Z"]},{"name":"Jordan 1 Negro/Gris","sizes":[["6.5",1]],"price":3000,"imgs":["-NvcnhZbrUyPVANydPJf"]},{"name":"Jordan 1 Mid Azul marino","sizes":[["9",1]],"imgs":["-OXPPz2bMCR4I0Cm2MWm"]}],"expect":{"2":1,"4":1,"9":1,"8.5":1,"6.5":1}},{"id":"57d00ec6-848f-43b5-b088-b05da0236007","rename":"F50 Negro/Rojo","keep":["3","4","4.5"],"set":{"3":1},"new":[{"name":"F50 Dorado/Blanco","sizes":[["3",1]],"imgs":["-OpnM1mASbY4i8aiipyX"]}],"expect":{"3":2,"4":1,"4.5":1}},{"id":"871a3a7c-1fb9-4083-8082-606d4a150ae2","rename":"Timberland Negro","keep":["5.5"],"new":[{"name":"Timberland Mid Negro","sizes":[["5",1]],"price":1200,"imgs":["-Og3O1sI8tl55Km7kl7R"]}],"expect":{"5":1,"5.5":1}},{"id":"14598968-df37-4623-89ad-03ac2515bb60","rename":null,"keep":["2.5","3.5"],"new":[{"name":"NB 9060 Rosa/Plata","sizes":[["2",1]],"imgs":["-OM8x9EfqEe7PJvx6Fub"]}],"expect":{"2":1,"2.5":1,"3.5":1}},{"id":"4b5fcec6-664f-45a3-9900-db39a8dc6cb2","rename":"Shox TL Negro/Plata","keep":["5","7.5","8"],"set":{"5":1,"8":1},"new":[{"name":"Shox TL Black","sizes":[["5",2],["8",1],["9",1]],"imgs":["-OxlHNNYbcvUFWvgbtwk","-Ol81ORuFdyPfj9SbkwI"]}],"expect":{"5":3,"8":2,"9":1,"7.5":1}},{"id":"699b0751-5ad4-4bf9-9515-cd290edbf5bd","rename":null,"keep":["3","4","8"],"new":[{"name":"Oncloud Tilt Loewe","sizes":[["2",1]],"imgs":["-P52PylRMU7n2ROrpJEV"]}],"expect":{"2":1,"3":1,"4":1,"8":1}},{"id":"7734f15c-2ec2-4a8a-918f-391d1cc546e3","rename":"Vans Flores","keep":["4"],"new":[{"name":"Vans Cuadros","sizes":[["3.5",1]],"imgs":["-NjEgSsGlo0OoB85FGf9"]}],"expect":{"4":1,"3.5":1}},{"id":"d4662e8f-f1e1-46c1-849d-29c45cd8ee00","rename":"Coach Negro Grabado","keep":["6","7"],"set":{"7":2},"new":[{"name":"Coach Signature Negro/Gris","sizes":[["7",1],["8",2]],"imgs":["-P1WCiEkwCOrMdICeUc0"]}],"expect":{"6":2,"7":3,"8":2,"9":0}},{"id":"3348d9d4-794c-48aa-82f3-46bc9d74d245","rename":"NB 9060 Negro/Gris","keep":["2"],"set":{"2":1},"new":[{"name":"NB 9060 Gris Suede","sizes":[["2",1]],"imgs":["-OpZpS7znaZagK3c1lBM"]},{"name":"NB 9060 Crema","sizes":[["2",1]],"imgs":["-Ol3d1TsGYZNO9AsmaHv"]}],"expect":{"2":3}}];
+const SPLIT_DONE = () => localStorage.getItem('stride-split-1') === 'ok';
+async function splitMixed() {
+  const btn = $('#splitBtn'), log = $('#splitLog');
+  const say = t => { log.hidden = false; log.textContent += t + '\n'; };
+  const n = SPLIT_PLAN.reduce((a, e) => a + e.new.length, 0);
+  if (!await ask(`¿Separar ${SPLIT_PLAN.length} modelos en ${SPLIT_PLAN.length + n} productos?`, { sub: 'Se crean los pares separados con su foto y se ajustan los modelos originales.', ok: 'Sí, separar', danger: false })) return;
+  btn.disabled = true; btn.textContent = 'Separando…';
+  const QS = 'https://cdn.quicksell.co/-MOi6u2CiN8xH3RvLW3s/products_1000/';
+  let ok = 0, skipped = 0;
+  try {
+    const { data: cur, error } = await sb.from('products').select('id, name, brand, category, price, compare_price, published, sort, source_ref, product_sizes(size, qty)').in('id', SPLIT_PLAN.map(e => e.id));
+    if (error) throw error;
+    const { data: already } = await sb.from('products').select('source_ref').like('source_ref', 'split:%');
+    const made = new Set((already || []).map(x => x.source_ref));
+    for (const e of SPLIT_PLAN) {
+      const p = cur.find(x => x.id === e.id);
+      if (!p) { say('✕ No encontré un modelo (¿lo borraste?). Se omitió.'); skipped++; continue; }
+      const now = Object.fromEntries(p.product_sizes.map(s => [s.size, s.qty]));
+      const firstRun = e.new.every(nw => !made.has('split:' + e.id + ':' + nw.name));
+      if (firstRun && JSON.stringify(Object.entries(now).sort()) !== JSON.stringify(Object.entries(e.expect).sort())) {
+        say(`• ${p.name}: cambió desde que lo revisé (se vendió o editó algo). No lo toqué.`); skipped++; continue;
+      }
+      for (const nw of e.new) {
+        const ref = 'split:' + e.id + ':' + nw.name;
+        if (made.has(ref)) continue;
+        const photos = [];
+        for (const id of nw.imgs) { try { photos.push(await uploadPhoto(QS + id + '.jpg', 'q/' + id)); } catch (err) { say('  ✕ foto de ' + nw.name + ': ' + (err.message || err)); } }
+        const price = nw.price || p.price;
+        const compare = p.compare_price && p.compare_price > price ? p.compare_price : null;
+        const ins = await sb.from('products').insert({ name: nw.name, brand: p.brand, category: p.category, price, compare_price: compare, photos, published: p.published, sort: p.sort, source_ref: ref }).select('id').single();
+        if (ins.error) throw ins.error;
+        const ps = await sb.from('product_sizes').insert(nw.sizes.map(([size, qty]) => ({ product_id: ins.data.id, size, qty })));
+        if (ps.error) throw ps.error;
+        say(`+ ${nw.name}: ${nw.sizes.map(([s, q]) => 'talla ' + s + (q > 1 ? ' ×' + q : '')).join(', ')}`);
+      }
+      // the original keeps only its own sizes
+      const drop = p.product_sizes.map(s => s.size).filter(s => !e.keep.includes(s));
+      if (drop.length) { const r = await sb.from('product_sizes').delete().eq('product_id', e.id).in('size', drop); if (r.error) throw r.error; }
+      for (const [size, qty] of Object.entries(e.set || {})) { const r = await sb.from('product_sizes').update({ qty }).eq('product_id', e.id).eq('size', size); if (r.error) throw r.error; }
+      if (e.rename && p.name !== e.rename) { const r = await sb.from('products').update({ name: e.rename }).eq('id', e.id); if (r.error) throw r.error; }
+      const kept = e.keep.map(sz => { const q = (e.set || {})[sz] ?? now[sz]; return 'talla ' + sz + (q > 1 ? ' ×' + q : ''); }).join(', ');
+      say(`= ${e.rename || p.name}: queda con ${kept}`);
+      ok++;
+    }
+    say(skipped ? `Listo: ${ok} modelos separados, ${skipped} omitidos (ver arriba).` : `✓ Listo: ${ok} modelos separados.`);
+    if (!skipped) localStorage.setItem('stride-split-1', 'ok');
+    toast('Pares separados'); await loadAll();
+  } catch (err) { say('Error: ' + (err.message || err) + ' — puedes volver a tocar el botón, no duplica lo ya hecho.'); }
+  finally { btn.disabled = false; btn.textContent = 'Separar pares'; }
 }
 
 async function importQuickSell() {
