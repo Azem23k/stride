@@ -114,7 +114,30 @@ header .wrap{display:flex;align-items:center;gap:10px;height:60px}
 .sale .n small{color:var(--mute);font-size:12px}
 .sale .m{font-weight:800;text-align:right}
 .sale.cx{opacity:.45}.sale.cx .m{text-decoration:line-through}
-.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:200;background:#f5f5f4;color:#000;font-weight:700;padding:12px 18px;border-radius:99px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:up .2s}
+.cambar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(11,11,12,.96) 30%);display:flex;gap:10px;max-width:640px;margin:0 auto}
+.cambar .btn{flex:1;height:58px;font-size:16px;border-radius:16px}
+.cambar .cam{background:#f5f5f4;color:#000;flex:0 0 auto;padding:0 20px}
+.cambar .cart b{font-weight:800}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:center;background:var(--card);border:1.5px solid #26262b;border-radius:14px;padding:8px;text-align:left;width:100%}
+.opt .ph{width:84px;height:84px;flex:none;border-radius:10px;background:#222 center/cover no-repeat}
+.opt .n{flex:1;min-width:0}
+.opt .n b{display:block;font-size:15px}
+.opt .n small{display:block;color:var(--mute);font-size:12px;margin-top:3px}
+.opt .m{font-weight:800;padding-right:6px}
+.opt.best{border-color:var(--red)}
+.shot{width:100%;max-width:260px;aspect-ratio:1;border-radius:16px;background:#222 center/cover no-repeat;margin:0 auto 14px}
+.status{text-align:center;color:var(--mute);font-size:14px;margin:10px 0 16px}
+.line{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.line .ph{width:56px;height:56px;flex:none;border-radius:10px;background:#222 center/cover no-repeat}
+.line .n{flex:1;min-width:0}.line .n b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.line .n small{color:var(--mute);font-size:12px}
+.line .m{font-weight:800}
+.line .rm{width:34px;height:34px;border-radius:10px;background:#26262b;font-weight:800;flex:none}
+.total{display:flex;justify-content:space-between;align-items:baseline;padding:16px 0 4px;font-size:15px;color:var(--mute)}
+.total b{font-size:28px;color:var(--ink)}
+.pick[disabled]{opacity:.35;pointer-events:none}
+.grid{padding-bottom:110px!important}
+.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:200;background:#f5f5f4;color:#000;font-weight:700;padding:12px 18px;border-radius:99px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:up .2s}
 .toast.ok{background:var(--ok)}
 .dlg{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 .dlg .box{width:min(440px,100%);background:#18181b;border:1px solid var(--line);border-radius:18px;padding:20px}
@@ -167,27 +190,64 @@ header .wrap{display:flex;align-items:center;gap:10px;height:60px}
     </div>
     <div id="mineView" hidden></div>
   </div>
+  <div class="cambar" id="cambar">
+    <button class="btn cam" id="camBtn" type="button">📷 Foto</button>
+    <button class="btn btn-red cart" id="cartBtn" type="button" hidden></button>
+  </div>
+  <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
 </section>
 
-<section id="sellSheet" class="sheet" hidden>
+<section id="photoSheet" class="sheet" hidden>
   <header><div class="wrap">
-    <button class="icon-btn" id="ssClose" title="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <h2>Registrar venta</h2><div class="spacer"></div>
+    <button class="icon-btn" id="phClose" title="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h2>¿Cuál es?</h2><div class="spacer"></div>
   </div></header>
   <div class="body">
-    <div class="hero"><div class="ph" id="ssPh"></div><div><div class="b" id="ssBrand"></div><h3 id="ssName"></h3><div class="p" id="ssPrice"></div></div></div>
-    <div class="section-title">Talla</div>
-    <div class="pick-grid" id="ssSizes"></div>
+    <div class="shot" id="phShot"></div>
+    <div class="status" id="phStatus"></div>
+    <div class="opts" id="phOpts"></div>
+  </div>
+  <div class="bar"><div class="in">
+    <button class="btn btn-ghost" id="phCancel" type="button">Cerrar</button>
+    <button class="btn btn-red" id="phRetry" type="button">📷 Tomar otra foto</button>
+  </div></div>
+</section>
+
+<section id="cartSheet" class="sheet" hidden>
+  <header><div class="wrap">
+    <button class="icon-btn" id="ctClose" title="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h2>Venta actual</h2><div class="spacer"></div>
+  </div></header>
+  <div class="body">
+    <div id="ctLines"></div>
+    <div class="total"><span id="ctCount"></span><b id="ctTotal"></b></div>
+    <button class="btn btn-ghost" id="ctMore" type="button" style="width:100%;margin-top:10px">+ Agregar otro par</button>
     <div class="section-title">¿Cómo pagó?</div>
-    <div class="pays" id="ssPays">
+    <div class="pays" id="ctPays">
       <button data-p="efectivo"><span>💵</span>Efectivo</button>
       <button data-p="tarjeta"><span>💳</span>Tarjeta</button>
       <button data-p="transferencia"><span>🏦</span>Transferencia</button>
     </div>
   </div>
   <div class="bar"><div class="in">
+    <button class="btn btn-ghost" id="ctEmpty" type="button">Vaciar</button>
+    <button class="btn btn-red" id="ctSell" type="button" disabled>Elige cómo pagó</button>
+  </div></div>
+</section>
+
+<section id="sellSheet" class="sheet" hidden>
+  <header><div class="wrap">
+    <button class="icon-btn" id="ssClose" title="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h2>Agregar a la venta</h2><div class="spacer"></div>
+  </div></header>
+  <div class="body">
+    <div class="hero"><div class="ph" id="ssPh"></div><div><div class="b" id="ssBrand"></div><h3 id="ssName"></h3><div class="p" id="ssPrice"></div></div></div>
+    <div class="section-title">Talla</div>
+    <div class="pick-grid" id="ssSizes"></div>
+  </div>
+  <div class="bar"><div class="in">
     <button class="btn btn-ghost" id="ssCancel" type="button">Cancelar</button>
-    <button class="btn btn-red" id="ssSell" type="button" disabled>Elige talla y pago</button>
+    <button class="btn btn-red" id="ssSell" type="button" disabled>Elige la talla</button>
   </div></div>
 </section>
 
@@ -282,44 +342,123 @@ $('#q').oninput = render;
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t;
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
   $('#sellView').hidden = tab !== 'vender'; $('#mineView').hidden = tab !== 'mias';
+  renderCart();
   if (tab === 'mias') loadMine(); else loadStock(); };
-document.addEventListener('visibilitychange', () => { if (!document.hidden && me && tab === 'vender' && $('#sellSheet').hidden) loadStock(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me && tab === 'vender' && [$('#sellSheet'), $('#photoSheet'), $('#cartSheet')].every(x => x.hidden)) loadStock(); });
 
-/* ---------- sell ---------- */
-let sp = null, sSize = null, sPay = null, busy = false;
+/* ---------- cart ---------- */
+let cart = [], sp = null, sSize = null, cPay = null, busy = false;
+const inCart = (p, size) => cart.filter(c => c.p.id === p.id && c.size === size).length;
+const left = (p, s) => s.qty - inCart(p, s.size);
+const cartTotal = () => cart.reduce((a, c) => a + c.price, 0);
+const plural = n => n === 1 ? '1 par' : n + ' pares';
+function renderCart() {
+  const b = $('#cartBtn');
+  b.hidden = !cart.length;
+  b.innerHTML = `🛒 ${plural(cart.length)} · <b>${money(cartTotal())}</b> · Cobrar`;
+  $('#cambar').hidden = tab !== 'vender';
+}
+const openSheet = id => { $(id).hidden = false; document.body.style.overflow = 'hidden'; };
+const closeSheet = id => { $(id).hidden = true; if (['#sellSheet', '#photoSheet', '#cartSheet'].every(x => $(x).hidden)) document.body.style.overflow = ''; };
+
+/* pick a pair → size → add */
 $('#list').onclick = e => { const c = e.target.closest('.card'); if (c) openSell(PRODUCTS.find(p => p.id === c.dataset.id)); };
 function openSell(p) {
   sp = p; const sizes = inStock(p).sort((a, b) => sortKey(a.size) - sortKey(b.size));
-  sSize = curSize !== 'todas' && sizes.some(s => s.size === curSize) ? curSize : sizes.length === 1 ? sizes[0].size : null;
-  sPay = null;
+  const free = sizes.filter(s => left(p, s) > 0);
+  sSize = curSize !== 'todas' && free.some(s => s.size === curSize) ? curSize : free.length === 1 ? free[0].size : null;
   $('#ssPh').style.backgroundImage = `url('${photoUrl(p.photos[0])}')`;
   $('#ssBrand').textContent = p.brand; $('#ssName').textContent = p.name;
-  $('#ssSizes').innerHTML = sizes.map(s => `<button class="pick" data-s="${esc(s.size)}"><b>${s.size === 'Unitalla' ? '—' : esc(s.size)}</b><small>${s.qty} ${s.qty === 1 ? 'queda' : 'quedan'}</small></button>`).join('');
-  $('#sellSheet').hidden = false; document.body.style.overflow = 'hidden'; paint();
+  $('#ssSizes').innerHTML = sizes.map(s => { const l = left(p, s); return `<button class="pick" data-s="${esc(s.size)}" ${l > 0 ? '' : 'disabled'}><b>${s.size === 'Unitalla' ? '—' : esc(s.size)}</b><small>${l > 0 ? l + (l === 1 ? ' queda' : ' quedan') : 'ya en la venta'}</small></button>`; }).join('');
+  openSheet('#sellSheet'); paint();
 }
 function paint() {
   document.querySelectorAll('#ssSizes .pick').forEach(b => b.classList.toggle('on', b.dataset.s === sSize));
-  document.querySelectorAll('#ssPays button').forEach(b => b.classList.toggle('on', b.dataset.p === sPay));
   $('#ssPrice').textContent = money(priceAt(sp, sSize));
-  const ready = sSize && sPay;
-  $('#ssSell').disabled = !ready || busy;
-  $('#ssSell').textContent = busy ? 'Registrando…' : !sSize ? 'Elige la talla' : !sPay ? 'Elige cómo pagó' : `Registrar venta · ${money(priceAt(sp, sSize))}`;
+  $('#ssSell').disabled = !sSize;
+  $('#ssSell').textContent = sSize ? `Agregar a la venta · ${money(priceAt(sp, sSize))}` : 'Elige la talla';
 }
-const closeSell = () => { $('#sellSheet').hidden = true; document.body.style.overflow = ''; };
-$('#ssClose').onclick = closeSell; $('#ssCancel').onclick = closeSell;
+$('#ssClose').onclick = $('#ssCancel').onclick = () => closeSheet('#sellSheet');
 $('#ssSizes').onclick = e => { const b = e.target.closest('.pick'); if (b) { sSize = b.dataset.s; paint(); } };
-$('#ssPays').onclick = e => { const b = e.target.closest('button'); if (b) { sPay = b.dataset.p; paint(); } };
-$('#ssSell').onclick = async () => {
-  if (!sSize || !sPay || busy) return;
-  const sizeTxt = sSize === 'Unitalla' ? '' : ` talla ${sSize}`;
-  if (!await ask(`¿Registrar venta de ${sp.name}${sizeTxt}?`, `${money(priceAt(sp, sSize))} · ${PAY[sPay]}. Se descuenta 1 ${sp.category === 'gorra' ? 'pieza' : 'par'} del inventario.`, 'Sí, registrar')) return;
-  busy = true; paint();
-  const { data, error } = await sb.rpc('record_sale', { p_product: sp.id, p_size: sSize, p_payment: sPay });
+$('#ssSell').onclick = () => {
+  if (!sSize) return;
+  cart.push({ p: sp, size: sSize, price: priceAt(sp, sSize) });
+  closeSheet('#sellSheet'); closeSheet('#photoSheet'); renderCart();
+  toast(`✓ Agregado · ${plural(cart.length)} · ${money(cartTotal())}`, 'ok');
+};
+
+/* checkout */
+$('#cartBtn').onclick = () => { cPay = null; renderCheckout(); openSheet('#cartSheet'); };
+function renderCheckout() {
+  $('#ctLines').innerHTML = cart.map((c, i) => `<div class="line"><div class="ph" style="background-image:url('${photoUrl(c.p.photos[0])}')"></div>
+    <div class="n"><b>${esc(c.p.name)}</b><small>${c.size === 'Unitalla' ? 'Gorra' : 'Talla ' + esc(c.size)}</small></div><div class="m">${money(c.price)}</div><button class="rm" data-rm="${i}" title="Quitar">✕</button></div>`).join('')
+    || '<div class="empty" style="padding:30px 0">La venta está vacía.</div>';
+  $('#ctCount').textContent = plural(cart.length); $('#ctTotal').textContent = money(cartTotal());
+  document.querySelectorAll('#ctPays button').forEach(b => b.classList.toggle('on', b.dataset.p === cPay));
+  $('#ctSell').disabled = !cart.length || !cPay || busy;
+  $('#ctSell').textContent = busy ? 'Registrando…' : !cart.length ? 'Agrega pares' : !cPay ? 'Elige cómo pagó' : `Finalizar venta · ${money(cartTotal())}`;
+}
+$('#ctLines').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { cart.splice(+b.dataset.rm, 1); renderCheckout(); renderCart(); if (!cart.length) closeSheet('#cartSheet'); } };
+$('#ctPays').onclick = e => { const b = e.target.closest('button'); if (b) { cPay = b.dataset.p; renderCheckout(); } };
+$('#ctClose').onclick = () => closeSheet('#cartSheet');
+$('#ctMore').onclick = () => closeSheet('#cartSheet');
+$('#ctEmpty').onclick = async () => { if (await ask('¿Vaciar la venta?', 'Se quitan todos los pares de esta venta. No se registra nada.', 'Vaciar')) { cart = []; renderCart(); closeSheet('#cartSheet'); } };
+$('#ctSell').onclick = async () => {
+  if (!cart.length || !cPay || busy) return;
+  const total = money(cartTotal()), n = plural(cart.length);
+  if (!await ask(`¿Finalizar venta de ${n} por ${total}?`, `Pago: ${PAY[cPay]}. Se descuentan del inventario.`, 'Sí, finalizar')) return;
+  busy = true; renderCheckout();
+  const { error } = await sb.rpc('record_cart', { p_items: cart.map(c => ({ product: c.p.id, size: c.size })), p_payment: cPay });
   busy = false;
-  if (error) { toast(error.message || 'No se pudo registrar'); paint(); await loadStock(); return; }
-  closeSell(); toast(`✓ Venta registrada · ${money(data.price)}`, 'ok');
+  if (error) { toast(error.message || 'No se pudo registrar'); renderCheckout(); await loadStock(); return; }
+  cart = []; renderCart(); closeSheet('#cartSheet');
+  toast(`✓ Venta registrada · ${n} · ${total}`, 'ok');
   await loadStock();
 };
+
+/* ---------- photo recognition ---------- */
+let VEC = null, vision = null;
+$('#camBtn').onclick = $('#phRetry').onclick = () => { $('#camIn').value = ''; $('#camIn').click(); };
+$('#phClose').onclick = $('#phCancel').onclick = () => closeSheet('#photoSheet');
+$('#camIn').onchange = async () => {
+  const f = $('#camIn').files[0]; if (!f) return;
+  const url = URL.createObjectURL(f);
+  $('#phShot').style.backgroundImage = `url('${url}')`; $('#phOpts').innerHTML = ''; openSheet('#photoSheet');
+  const st = t => $('#phStatus').textContent = t;
+  try {
+    if (!vision) {
+      st('Preparando el reconocimiento… (solo la primera vez)');
+      vision = await import('../vision.js');
+      await vision.loadModel(p => st(`Descargando el reconocimiento… ${Math.round(p * 100)}% (solo la primera vez)`));
+    }
+    if (!VEC) {
+      st('Cargando fotos del catálogo…');
+      const { data, error } = await sb.from('product_vectors').select('product_id,photo,vec');
+      if (error) throw error;
+      VEC = new Map(data.map(r => [r.product_id, r]));
+    }
+    // products whose photo has no fingerprint yet: compute here (and keep for this session)
+    const missing = PRODUCTS.filter(p => p.photos[0] && (!VEC.get(p.id) || VEC.get(p.id).photo !== p.photos[0]));
+    for (let i = 0; i < missing.length; i++) {
+      st(`Preparando fotos nuevas del catálogo… ${i + 1} de ${missing.length}`);
+      const p = missing[i];
+      try { VEC.set(p.id, { product_id: p.id, photo: p.photos[0], vec: await vision.embed(photoUrl(p.photos[0])) }); } catch (_) {}
+    }
+    st('Buscando el par…');
+    const q = await vision.embed(f);
+    let pool = PRODUCTS.filter(p => inStock(p).some(s => left(p, s) > 0) && VEC.get(p.id));
+    if (curSize !== 'todas') { const inSize = pool.filter(p => inStock(p).some(s => s.size === curSize && left(p, s) > 0)); if (inSize.length) pool = inSize; }
+    const top = pool.map(p => [p, vision.similarity(q, VEC.get(p.id).vec)]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    st(top.length ? 'Toca el par correcto:' : 'No encontré pares disponibles.');
+    $('#phOpts').innerHTML = top.map(([p], i) => {
+      const sz = inStock(p).filter(s => left(p, s) > 0).sort((a, b) => sortKey(a.size) - sortKey(b.size)).map(s => s.size === 'Unitalla' ? 'Unitalla' : s.size).join(' · ');
+      return `<button class="opt ${i === 0 ? 'best' : ''}" data-id="${p.id}"><div class="ph" style="background-image:url('${photoUrl(p.photos[0])}')"></div><div class="n"><b>${esc(p.name)}</b><small>${esc(p.brand)} · Tallas: ${esc(sz)}</small></div><div class="m">${money(p.price)}</div></button>`;
+    }).join('') + (top.length ? '<div class="stats" style="text-align:center;margin-top:6px">¿No está? Toma otra foto más de cerca o búscalo por nombre.</div>' : '');
+  } catch (err) {
+    st('No se pudo reconocer la foto: ' + (err.message || err) + '. Búscalo por nombre.');
+  }
+};
+$('#phOpts').onclick = e => { const b = e.target.closest('.opt'); if (b) openSell(PRODUCTS.find(p => p.id === b.dataset.id)); };
 
 /* ---------- my sales today ---------- */
 async function loadMine() {
