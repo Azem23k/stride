@@ -11,46 +11,63 @@ export function loadModel(onProgress) {
     const T = await import(LIB);
     T.env.allowLocalModels = false;
     const progress = p => { if (onProgress && p && p.status === 'progress' && p.total) onProgress(p.loaded / p.total); };
-    const [processor, model] = await Promise.all([
-      T.AutoProcessor.from_pretrained(MODEL),
-      T.CLIPVisionModelWithProjection.from_pretrained(MODEL, { dtype: 'q8', progress_callback: progress })
-    ]);
-    return { T, processor, model };
+    const model = await T.CLIPVisionModelWithProjection.from_pretrained(MODEL, { dtype: 'q8', progress_callback: progress });
+    return { T, model };
   })().catch(e => { ready = null; throw e; });
   return ready;
 }
 
-/* Recorta la foto al centro (cuadrado) y la achica: el tenis suele estar al centro. */
-async function toBlob(src) {
-  // URLs se descargan con fetch: en iPhone, una foto que ya se mostró en la página queda "bloqueada" para leerla.
+/* Prepara la foto SIN depender del navegador para achicarla: así el iPhone y la computadora dan los mismos números.
+   1) lee la foto (con su orientación), 2) recorta el cuadrado del centro, 3) la achica a 224×224 promediando
+   los pixeles (cálculo propio), 4) la normaliza como espera CLIP. */
+const SIZE = 224, MEAN = [0.48145466, 0.4578275, 0.40821073], STD = [0.26862954, 0.26130258, 0.27577711];
+async function pixels(src) {
   let file = src;
-  if (typeof src === 'string') {
+  if (typeof src === 'string') {   // en iPhone, una foto que ya se mostró en la página no se puede leer: se descarga aparte
     const r = await fetch(src + (src.includes('?') ? '&' : '?') + 'v=ai', { mode: 'cors' });
     if (!r.ok) throw new Error('No se pudo descargar la foto');
     file = await r.blob();
   }
-  const url = URL.createObjectURL(file);
-  const img = await new Promise((res, rej) => {
-    const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('No se pudo leer la foto'));
-    i.src = url;
-  });
-  const s = Math.min(img.naturalWidth, img.naturalHeight), size = 336;
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  c.getContext('2d').drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size);
-  URL.revokeObjectURL(url);
-  return new Promise(res => c.toBlob(res, 'image/jpeg', .9));
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const side = Math.min(bmp.width, bmp.height);
+  const k = Math.min(1, 1024 / side);                       // fotos de cámara: primero a ~1024 (solo pasa con fotos grandes)
+  const n = Math.round(side * k);
+  const c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' });
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, n, n);
+  bmp.close && bmp.close();
+  const src8 = g.getImageData(0, 0, n, n).data;
+  // promedio por áreas n×n → 224×224 (igual en todos los equipos)
+  const out = new Float32Array(3 * SIZE * SIZE), f = n / SIZE;
+  for (let y = 0; y < SIZE; y++) {
+    const y0 = y * f, y1 = y0 + f;
+    for (let x = 0; x < SIZE; x++) {
+      const x0 = x * f, x1 = x0 + f; let r = 0, gg = 0, b = 0, w = 0;
+      for (let yy = Math.floor(y0); yy < Math.ceil(y1); yy++) {
+        const wy = Math.min(yy + 1, y1) - Math.max(yy, y0);
+        for (let xx = Math.floor(x0); xx < Math.ceil(x1); xx++) {
+          const wt = wy * (Math.min(xx + 1, x1) - Math.max(xx, x0)), o = (yy * n + xx) * 4;
+          r += src8[o] * wt; gg += src8[o + 1] * wt; b += src8[o + 2] * wt; w += wt;
+        }
+      }
+      const i = y * SIZE + x;
+      out[i] = (r / w / 255 - MEAN[0]) / STD[0];
+      out[SIZE * SIZE + i] = (gg / w / 255 - MEAN[1]) / STD[1];
+      out[2 * SIZE * SIZE + i] = (b / w / 255 - MEAN[2]) / STD[2];
+    }
+  }
+  return out;
 }
 
 /* Huella (512 números, normalizada) de una foto: URL o archivo de la cámara. */
 export async function embed(src) {
-  const { T, processor, model } = await loadModel();
-  const blob = await toBlob(src);
-  const image = await T.RawImage.fromBlob(blob);
-  const inputs = await processor(image);
-  const { image_embeds } = await model(inputs);
+  const { T, model } = await loadModel();
+  const data = await pixels(src);
+  const { image_embeds } = await model({ pixel_values: new T.Tensor('float32', data, [1, 3, SIZE, SIZE]) });
   const v = Array.from(image_embeds.data);
-  const n = Math.hypot(...v) || 1;
-  return v.map(x => x / n);
+  const nn = Math.hypot(...v) || 1;
+  return v.map(x => x / nn);
 }
 
 export const similarity = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
