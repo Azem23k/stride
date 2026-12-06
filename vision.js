@@ -22,14 +22,22 @@ export function loadModel(onProgress) {
 
 /* Recorta la foto al centro (cuadrado) y la achica: el tenis suele estar al centro. */
 async function toBlob(src) {
+  // URLs se descargan con fetch: en iPhone, una foto que ya se mostró en la página queda "bloqueada" para leerla.
+  let file = src;
+  if (typeof src === 'string') {
+    const r = await fetch(src + (src.includes('?') ? '&' : '?') + 'v=ai', { mode: 'cors' });
+    if (!r.ok) throw new Error('No se pudo descargar la foto');
+    file = await r.blob();
+  }
+  const url = URL.createObjectURL(file);
   const img = await new Promise((res, rej) => {
-    const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => rej(new Error('No se pudo leer la foto'));
-    i.src = typeof src === 'string' ? src : URL.createObjectURL(src);
+    const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('No se pudo leer la foto'));
+    i.src = url;
   });
   const s = Math.min(img.naturalWidth, img.naturalHeight), size = 336;
   const c = document.createElement('canvas'); c.width = c.height = size;
   c.getContext('2d').drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size);
-  if (typeof src !== 'string') URL.revokeObjectURL(img.src);
+  URL.revokeObjectURL(url);
   return new Promise(res => c.toBlob(res, 'image/jpeg', .9));
 }
 

@@ -439,6 +439,8 @@ $('#camIn').onchange = async () => {
     }
     // products whose photo has no fingerprint yet: compute here (and keep for this session)
     const missing = PRODUCTS.filter(p => p.photos[0] && (!VEC.get(p.id) || VEC.get(p.id).photo !== p.photos[0]));
+    // only a few new photos are prepared here; the whole catalog is prepared from the panel (⚙︎ → Preparar fotos)
+    if (missing.length > 15) missing.length = 0;
     for (let i = 0; i < missing.length; i++) {
       st(`Preparando fotos nuevas del catálogo… ${i + 1} de ${missing.length}`);
       const p = missing[i];
@@ -449,7 +451,7 @@ $('#camIn').onchange = async () => {
     let pool = PRODUCTS.filter(p => inStock(p).some(s => left(p, s) > 0) && VEC.get(p.id));
     if (curSize !== 'todas') { const inSize = pool.filter(p => inStock(p).some(s => s.size === curSize && left(p, s) > 0)); if (inSize.length) pool = inSize; }
     const top = pool.map(p => [p, vision.similarity(q, VEC.get(p.id).vec)]).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    st(top.length ? 'Toca el par correcto:' : 'No encontré pares disponibles.');
+    st(top.length ? 'Toca el par correcto:' : !VEC.size ? 'Las fotos del catálogo todavía no están preparadas. Pídele a Stride que entre a su panel → ⚙︎ → Preparar fotos. Mientras, búscalo por nombre.' : 'No encontré pares disponibles.');
     $('#phOpts').innerHTML = top.map(([p], i) => {
       const sz = inStock(p).filter(s => left(p, s) > 0).sort((a, b) => sortKey(a.size) - sortKey(b.size)).map(s => s.size === 'Unitalla' ? 'Unitalla' : s.size).join(' · ');
       return `<button class="opt ${i === 0 ? 'best' : ''}" data-id="${p.id}"><div class="ph" style="background-image:url('${photoUrl(p.photos[0])}')"></div><div class="n"><b>${esc(p.name)}</b><small>${esc(p.brand)} · Tallas: ${esc(sz)}</small></div><div class="m">${money(p.price)}</div></button>`;
