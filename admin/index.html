@@ -127,6 +127,24 @@ header .wrap{display:flex;align-items:center;gap:12px;height:60px}
 .copy-items{display:flex;gap:8px;overflow-x:auto;margin-bottom:16px}
 .copy-items div{flex:none;width:74px;text-align:center;font-size:11px;color:var(--mute)}
 .copy-items i{display:block;width:74px;height:74px;border-radius:12px;background:#222 center/cover;margin-bottom:4px}
+/* ventas */
+.sv-nav{display:flex;align-items:center;gap:8px;margin:14px 0 6px}
+.sv-nav .input{flex:1;text-align:center;font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0 6px}
+.sum div{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sum small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.sum b{font-size:20px;font-weight:800}
+.sale{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.sale .t{font-size:12px;color:var(--mute);width:52px;flex:none}
+.sale .n{flex:1;min-width:0}
+.sale .n b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sale .n small{color:var(--mute);font-size:12px}
+.sale .m{font-weight:800;text-align:right}
+.sale .x{font-size:12px;font-weight:700;color:#ff6b61;border:1px solid #5a1a17;border-radius:8px;padding:6px 8px;flex:none}
+.sale.cx{opacity:.45}.sale.cx .m{text-decoration:line-through}
+.seller{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.seller .n{flex:1;min-width:0}.seller .n small{display:block;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.seller .btn{padding:9px 12px;font-size:13px}
 .bulk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
 .bulk-item{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
 .bulk-item .photo{border-radius:0;border:0}
@@ -240,6 +258,7 @@ header .wrap{display:flex;align-items:center;gap:12px;height:60px}
       <button data-t="tenis" class="on">Tenis<em id="cTenis"></em></button>
       <button data-t="nuevos">Nuevos<em id="cNuevos"></em></button>
       <button data-t="gorras">Gorras<em id="cGorras"></em></button>
+      <button data-t="ventas">Ventas</button>
     </nav>
     <div class="sizebar" id="sizebar"></div>
     <div class="toolbar">
@@ -250,6 +269,7 @@ header .wrap{display:flex;align-items:center;gap:12px;height:60px}
     <div class="selbar" id="selbar" hidden></div>
     <div class="stats" id="stats"></div>
     <div class="grid" id="list"></div>
+    <div id="salesView" hidden></div>
   </div>
   <button class="fab" id="newBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 5v14M5 12h14"/></svg><span id="newLabel">Agregar pares nuevos</span></button>
 </section>
@@ -516,7 +536,13 @@ function renderList() {
     !PRODUCTS.length ? 'Todavía no hay productos. Toca “Agregar pares nuevos” o importa tu catálogo desde ⚙︎.' :
     curSize === 'todas' ? 'Sin resultados.' : `No hay tenis en talla ${esc(curSize)}.`}</div>`;
 }
-$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.t; $('#q').value = ''; renderList(); window.scrollTo(0, 0); } };
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  const wasSales = tab === 'ventas'; tab = b.dataset.t; $('#q').value = ''; window.scrollTo(0, 0);
+  const sales = tab === 'ventas';
+  ['#sizebar', '.toolbar', '#tabHint', '#selbar', '#stats', '#list', '#newBtn'].forEach(q => $(q).style.display = sales ? 'none' : '');
+  $('#salesView').hidden = !sales;
+  if (sales) { document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); loadSales(); }
+  else if (wasSales) loadAll(); else renderList(); };
 $('#sizebar').onclick = e => { const b = e.target.closest('button'); if (b) { curSize = b.dataset.s; renderList();
   const on = $('#sizebar .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } };
 $('#q').oninput = renderList;
@@ -877,6 +903,65 @@ $('#edDelete').onclick = async () => {
   catch (err) { $('#edMsg').innerHTML = `<div class="msg err">No se pudo eliminar: ${esc(err.message || err)}</div>`; $('#editor').scrollTop = 0; }
   finally { $('#edDelete').disabled = false; }
 };
+
+/* ================= VENTAS (punto de venta) ================= */
+const PAY = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia' };
+const VENTA_URL = new URL('../venta/', location.href).href;
+let salesDay = new Date(); salesDay.setHours(0, 0, 0, 0);
+const dayStr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+async function loadSales() {
+  const v = $('#salesView');
+  const end = new Date(salesDay); end.setDate(end.getDate() + 1);
+  const [s, sel] = await Promise.all([
+    sb.from('sales').select('*').gte('created_at', salesDay.toISOString()).lt('created_at', end.toISOString()).order('created_at', { ascending: false }),
+    sb.from('sellers').select('*').order('created_at')
+  ]);
+  if (s.error || sel.error) {
+    const m = (s.error || sel.error).message || '';
+    v.innerHTML = `<div class="msg err" style="margin-top:16px">${/sales|sellers|does not exist|schema cache/i.test(m) ? 'Falta activar el punto de venta en la base de datos (supabase/pos.sql).' : 'No se pudo cargar: ' + esc(m)}</div>`; return;
+  }
+  const sales = s.data, ok = sales.filter(x => !x.canceled_at);
+  const tot = l => l.reduce((a, x) => a + x.price, 0);
+  const byPay = k => tot(ok.filter(x => x.payment === k));
+  const sellers = {}; ok.forEach(x => { const k = x.seller_name || '—'; (sellers[k] = sellers[k] || []).push(x); });
+  const pending = sel.data.filter(x => !x.active), active = sel.data.filter(x => x.active);
+  const today = dayStr(new Date()) === dayStr(salesDay);
+  v.innerHTML = `
+    <div class="sv-nav"><button class="icon-btn" data-d="-1" title="Día anterior">‹</button><input class="input" type="date" id="svDate" value="${dayStr(salesDay)}" max="${dayStr(new Date())}"><button class="icon-btn" data-d="1" title="Día siguiente" ${today ? 'disabled style="opacity:.3"' : ''}>›</button></div>
+    <div class="section-title">Corte de caja ${today ? '· hoy' : ''}</div>
+    <div class="sum"><div><small>Total</small><b>${money(tot(ok)) === 'Consultar' ? '$0' : money(tot(ok))}</b></div><div><small>Pares vendidos</small><b>${ok.length}</b></div>
+      <div><small>💵 Efectivo</small><b>${'$' + byPay('efectivo').toLocaleString('es-MX')}</b></div><div><small>💳 Tarjeta</small><b>${'$' + byPay('tarjeta').toLocaleString('es-MX')}</b></div><div><small>🏦 Transferencia</small><b>${'$' + byPay('transferencia').toLocaleString('es-MX')}</b></div></div>
+    ${Object.keys(sellers).length ? `<div class="sum">${Object.entries(sellers).map(([n, l]) => `<div><small>${esc(n)}</small><b>${'$' + tot(l).toLocaleString('es-MX')}</b> <span style="color:var(--mute);font-size:12px">· ${l.length} ${l.length === 1 ? 'venta' : 'ventas'}</span></div>`).join('')}</div>` : ''}
+    <div class="section-title">Ventas (${sales.length})</div>
+    ${sales.map(x => `<div class="sale ${x.canceled_at ? 'cx' : ''}"><div class="t">${new Date(x.created_at).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}</div>
+      <div class="n"><b>${esc(x.product_name)}</b><small>${x.size === 'Unitalla' ? '' : 'Talla ' + esc(x.size) + ' · '}${PAY[x.payment]} · ${esc(x.seller_name || '')}${x.canceled_at ? ' · CANCELADA' : ''}</small></div>
+      <div class="m">${'$' + x.price.toLocaleString('es-MX')}</div>${x.canceled_at ? '' : `<button class="x" data-cancel="${x.id}">Cancelar</button>`}</div>`).join('') || '<div class="empty" style="padding:30px 0">No hay ventas este día.</div>'}
+    <div class="section-title" style="margin-top:34px">Vendedores</div>
+    <div class="panel" style="margin-top:0"><p>Comparte este link con tus trabajadores. Crean su cuenta ahí y tú los apruebas aquí. Solo pueden registrar ventas; no pueden cambiar productos, precios ni existencias.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-ghost" href="${VENTA_URL}" target="_blank">Abrir punto de venta</a><button class="btn btn-ghost" id="svCopy">Copiar link</button></div></div>
+    ${pending.map(x => `<div class="seller"><div class="n"><b>${esc(x.name)}</b> <span class="tag" style="font-size:9px">Pendiente</span><small>${esc(x.email || '')}</small></div>
+      <button class="btn btn-ghost" data-reject="${x.user_id}">Rechazar</button><button class="btn btn-red" data-approve="${x.user_id}">Aprobar</button></div>`).join('')}
+    ${active.map(x => `<div class="seller"><div class="n"><b>${esc(x.name)}</b><small>${esc(x.email || '')}</small></div><button class="btn btn-ghost" data-off="${x.user_id}">Quitar acceso</button></div>`).join('')}
+    ${!sel.data.length ? '<div class="stats">Todavía no hay vendedores registrados.</div>' : ''}
+    <div style="height:80px"></div>`;
+}
+$('#salesView').onclick = async e => {
+  const d = e.target.closest('[data-d]');
+  if (d) { if (d.disabled) return; salesDay.setDate(salesDay.getDate() + +d.dataset.d); loadSales(); return; }
+  if (e.target.closest('#svCopy')) { try { await navigator.clipboard.writeText(VENTA_URL); toast('Link copiado'); } catch (_) { prompt('Copia el link:', VENTA_URL); } return; }
+  const c = e.target.closest('[data-cancel]');
+  if (c) {
+    const row = c.closest('.sale').querySelector('.n b').textContent;
+    if (!await ask(`¿Cancelar la venta de ${row}?`, { sub: 'El par regresa al inventario y la venta queda marcada como cancelada.', ok: 'Sí, cancelar venta' })) return;
+    const { error } = await sb.rpc('cancel_sale', { p_id: +c.dataset.cancel });
+    toast(error ? 'No se pudo: ' + error.message : 'Venta cancelada · el par regresó al inventario'); loadSales(); return;
+  }
+  const ap = e.target.closest('[data-approve]'), rj = e.target.closest('[data-reject]'), off = e.target.closest('[data-off]');
+  if (ap) { const { error } = await sb.from('sellers').update({ active: true }).eq('user_id', ap.dataset.approve); toast(error ? 'No se pudo: ' + error.message : 'Vendedor aprobado'); loadSales(); }
+  if (rj && await ask('¿Rechazar esta cuenta?', { sub: 'No podrá vender. Si fue un error, puede volver a pedir acceso entrando al punto de venta.', ok: 'Rechazar' })) { const { error } = await sb.from('sellers').delete().eq('user_id', rj.dataset.reject); toast(error ? 'No se pudo: ' + error.message : 'Cuenta rechazada'); loadSales(); }
+  if (off && await ask('¿Quitarle el acceso para vender?', { sub: 'Ya no podrá registrar ventas. Sus ventas anteriores se quedan en el historial.', ok: 'Quitar acceso' })) { const { error } = await sb.from('sellers').update({ active: false }).eq('user_id', off.dataset.off); toast(error ? 'No se pudo: ' + error.message : 'Acceso quitado'); loadSales(); }
+};
+$('#salesView').onchange = e => { if (e.target.id === 'svDate' && e.target.value) { const [y, m, d] = e.target.value.split('-').map(Number); salesDay = new Date(y, m - 1, d); loadSales(); } };
 
 /* ================= TOOLS: import from QuickSell ================= */
 $('#toolsBtn').onclick = () => $('#toolsPanel').hidden ? openTools() : ($('#toolsPanel').hidden = true);
