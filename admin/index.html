@@ -912,6 +912,7 @@ $('#edDelete').onclick = async () => {
 /* ================= VENTAS (punto de venta) ================= */
 const PAY = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia' };
 const VENTA_URL = new URL('../venta/', location.href).href;
+const userOf = e => (e || '').endsWith('@stride.local') ? e.slice(0, -'@stride.local'.length) : (e || '');
 let salesDay = new Date(); salesDay.setHours(0, 0, 0, 0);
 const dayStr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 async function loadSales() {
@@ -942,17 +943,49 @@ async function loadSales() {
       <div class="n"><b>${esc(x.product_name)}</b><small>${x.size === 'Unitalla' ? '' : 'Talla ' + esc(x.size) + ' · '}${PAY[x.payment]} · ${esc(x.seller_name || '')}${x.canceled_at ? ' · CANCELADA' : ''}</small></div>
       <div class="m">${'$' + x.price.toLocaleString('es-MX')}</div>${x.canceled_at ? '' : `<button class="x" data-cancel="${x.id}">Cancelar</button>`}</div>`).join('') || '<div class="empty" style="padding:30px 0">No hay ventas este día.</div>'}
     <div class="section-title" style="margin-top:34px">Vendedores</div>
-    <div class="panel" style="margin-top:0"><p>Comparte este link con tus trabajadores. Crean su cuenta ahí y tú los apruebas aquí. Solo pueden registrar ventas; no pueden cambiar productos, precios ni existencias.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-ghost" href="${VENTA_URL}" target="_blank">Abrir punto de venta</a><button class="btn btn-ghost" id="svCopy">Copiar link</button></div></div>
-    ${pending.map(x => `<div class="seller"><div class="n"><b>${esc(x.name)}</b> <span class="tag" style="font-size:9px">Pendiente</span><small>${esc(x.email || '')}</small></div>
-      <button class="btn btn-ghost" data-reject="${x.user_id}">Rechazar</button><button class="btn btn-red" data-approve="${x.user_id}">Aprobar</button></div>`).join('')}
-    ${active.map(x => `<div class="seller"><div class="n"><b>${esc(x.name)}</b><small>${esc(x.email || '')}</small></div><button class="btn btn-ghost" data-off="${x.user_id}">Quitar acceso</button></div>`).join('')}
-    ${!sel.data.length ? '<div class="stats">Todavía no hay vendedores registrados.</div>' : ''}
+    <div class="panel" style="margin-top:0"><h3>Crear vendedor</h3><p>Crea un usuario y contraseña para cada empleado y dáselos. Entran en el punto de venta; solo pueden registrar ventas.</p>
+      <div id="nsMsg"></div>
+      <div class="field"><label for="nsName">Nombre</label><input class="input" id="nsName" placeholder="Ej. Carlos" autocomplete="off"></div>
+      <div class="row"><div class="field"><label for="nsUser">Usuario</label><input class="input" id="nsUser" placeholder="carlos" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+      <div class="field"><label for="nsPass">Contraseña</label><input class="input" id="nsPass" placeholder="Mínimo 8" autocomplete="new-password" autocapitalize="none" spellcheck="false"></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-red" id="nsCreate">Crear vendedor</button><a class="btn btn-ghost" href="${VENTA_URL}" target="_blank">Abrir punto de venta</a><button class="btn btn-ghost" id="svCopy">Copiar link</button></div></div>
+    ${pending.map(x => `<div class="seller"><div class="n"><b>${esc(x.name)}</b> <span class="tag" style="font-size:9px">Sin acceso</span><small>${esc(userOf(x.email))}</small></div>
+      <button class="btn btn-ghost" data-reject="${x.user_id}">Borrar</button><button class="btn btn-red" data-approve="${x.user_id}">Dar acceso</button></div>`).join('')}
+    ${active.map(x => `<div class="seller" data-sid="${x.user_id}"><div class="n"><b>${esc(x.name)}</b><small>Usuario: ${esc(userOf(x.email))}</small></div>
+      <button class="btn btn-ghost" data-pw="${x.user_id}">Cambiar contraseña</button><button class="btn btn-ghost" data-off="${x.user_id}">Quitar acceso</button></div>`).join('')}
+    ${!sel.data.length ? '<div class="stats" style="margin-top:10px">Todavía no hay vendedores.</div>' : ''}
     <div style="height:80px"></div>`;
 }
 $('#salesView').onclick = async e => {
   const d = e.target.closest('[data-d]');
   if (d) { if (d.disabled) return; salesDay.setDate(salesDay.getDate() + +d.dataset.d); loadSales(); return; }
+  if (e.target.closest('#nsCreate')) {
+    const name = $('#nsName').value.trim(), user = $('#nsUser').value.trim().toLowerCase(), pass = $('#nsPass').value;
+    const say = (t, k = 'err') => $('#nsMsg').innerHTML = `<div class="msg ${k}">${t}</div>`;
+    if (!name || !user || pass.length < 8) return say('Escribe nombre, usuario y una contraseña de al menos 8 caracteres.');
+    $('#nsCreate').disabled = true;
+    const { error } = await sb.rpc('admin_create_seller', { p_user: user, p_password: pass, p_name: name });
+    $('#nsCreate').disabled = false;
+    if (error) return say(esc(error.message));
+    await loadSales();
+    $('#nsMsg').innerHTML = `<div class="msg ok"><b>${esc(name)}</b> ya puede vender. Dale estos datos:<br>Link: ${esc(VENTA_URL)}<br>Usuario: <b>${esc(user.includes('@') ? user : user.replace(/[^a-z0-9._-]/g, ''))}</b><br>Contraseña: <b>${esc(pass)}</b></div>`;
+    return;
+  }
+  const pw = e.target.closest('[data-pw]');
+  if (pw) {
+    const row = pw.closest('.seller');
+    if (row.querySelector('.pwbox')) return;
+    row.insertAdjacentHTML('afterend', `<div class="pwbox" style="display:flex;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)"><input class="input" placeholder="Contraseña nueva (mín. 8)" autocomplete="new-password" autocapitalize="none" spellcheck="false" style="flex:1"><button class="btn btn-red" data-pwsave="${pw.dataset.pw}">Guardar</button></div>`);
+    row.nextElementSibling.querySelector('input').focus(); return;
+  }
+  const pws = e.target.closest('[data-pwsave]');
+  if (pws) {
+    const v = pws.previousElementSibling.value;
+    if (v.length < 8) { toast('La contraseña debe tener al menos 8 caracteres'); return; }
+    const { error } = await sb.rpc('admin_set_seller_password', { p_user_id: pws.dataset.pwsave, p_password: v });
+    if (error) { toast('No se pudo: ' + error.message); return; }
+    pws.closest('.pwbox').outerHTML = `<div class="msg ok" style="margin:8px 0">Contraseña cambiada. La nueva es: <b>${esc(v)}</b></div>`; return;
+  }
   if (e.target.closest('#svCopy')) { try { await navigator.clipboard.writeText(VENTA_URL); toast('Link copiado'); } catch (_) { prompt('Copia el link:', VENTA_URL); } return; }
   const c = e.target.closest('[data-cancel]');
   if (c) {
@@ -962,8 +995,8 @@ $('#salesView').onclick = async e => {
     toast(error ? 'No se pudo: ' + error.message : 'Venta cancelada · el par regresó al inventario'); loadSales(); return;
   }
   const ap = e.target.closest('[data-approve]'), rj = e.target.closest('[data-reject]'), off = e.target.closest('[data-off]');
-  if (ap) { const { error } = await sb.from('sellers').update({ active: true }).eq('user_id', ap.dataset.approve); toast(error ? 'No se pudo: ' + error.message : 'Vendedor aprobado'); loadSales(); }
-  if (rj && await ask('¿Rechazar esta cuenta?', { sub: 'No podrá vender. Si fue un error, puede volver a pedir acceso entrando al punto de venta.', ok: 'Rechazar' })) { const { error } = await sb.from('sellers').delete().eq('user_id', rj.dataset.reject); toast(error ? 'No se pudo: ' + error.message : 'Cuenta rechazada'); loadSales(); }
+  if (ap) { const { error } = await sb.from('sellers').update({ active: true }).eq('user_id', ap.dataset.approve); toast(error ? 'No se pudo: ' + error.message : 'Acceso activado'); loadSales(); }
+  if (rj && await ask('¿Borrar este vendedor de la lista?', { sub: 'No podrá vender. Sus ventas anteriores se quedan en el historial.', ok: 'Borrar' })) { const { error } = await sb.from('sellers').delete().eq('user_id', rj.dataset.reject); toast(error ? 'No se pudo: ' + error.message : 'Vendedor borrado'); loadSales(); }
   if (off && await ask('¿Quitarle el acceso para vender?', { sub: 'Ya no podrá registrar ventas. Sus ventas anteriores se quedan en el historial.', ok: 'Quitar acceso' })) { const { error } = await sb.from('sellers').update({ active: false }).eq('user_id', off.dataset.off); toast(error ? 'No se pudo: ' + error.message : 'Acceso quitado'); loadSales(); }
 };
 $('#salesView').onchange = e => { if (e.target.id === 'svDate' && e.target.value) { const [y, m, d] = e.target.value.split('-').map(Number); salesDay = new Date(y, m - 1, d); loadSales(); } };

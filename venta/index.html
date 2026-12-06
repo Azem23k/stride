@@ -131,22 +131,18 @@ header .wrap{display:flex;align-items:center;gap:10px;height:60px}
   <h1>Punto de venta</h1>
   <div id="authMsg"></div>
   <form id="authForm">
-    <div class="field" id="nameField" hidden><label for="name">Tu nombre</label><input class="input" id="name" autocomplete="name" placeholder="Ej. Carlos"></div>
-    <div class="field"><label for="email">Correo</label><input class="input" id="email" type="email" autocomplete="username" required></div>
+    <div class="field"><label for="email">Usuario</label><input class="input" id="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="El que te dio Stride" required></div>
     <div class="field" id="passField"><label for="pass">Contraseña</label><input class="input" id="pass" type="password" autocomplete="current-password" minlength="8" required></div>
     <button class="btn btn-red" id="authBtn" type="submit">Entrar</button>
   </form>
-  <div class="alt">
-    <button class="link" id="toSignup" type="button">Crear mi cuenta</button>
-    <button class="link" id="toReset" type="button">Olvidé mi contraseña</button>
-  </div>
+  <p style="color:var(--mute);font-size:13px;text-align:center;margin-top:18px;line-height:1.5">¿No tienes usuario u olvidaste tu contraseña?<br>Pídeselo a Stride.</p>
 </section>
 
 <section id="pendingView" class="auth" hidden>
   <div class="logo">Stride</div>
-  <h1>Cuenta en revisión</h1>
+  <h1>Sin acceso</h1>
   <div class="msg info" id="pendingMsg"></div>
-  <button class="btn btn-ghost" id="pendingRetry" style="width:100%;margin-bottom:10px">Ya me aprobaron, revisar</button>
+  <button class="btn btn-ghost" id="pendingRetry" style="width:100%;margin-bottom:10px">Volver a revisar</button>
   <button class="btn btn-ghost" id="pendingOut" style="width:100%">Salir</button>
 </section>
 
@@ -219,57 +215,24 @@ function ask(msg, sub, ok) {
 }
 
 /* ---------- auth ---------- */
-let authMode = 'login', me = null;
-function setAuthMode(m) {
-  authMode = m;
-  $('#authBtn').textContent = { login: 'Entrar', signup: 'Crear cuenta', reset: 'Enviar enlace', newpass: 'Guardar contraseña nueva' }[m];
-  $('#nameField').hidden = m !== 'signup'; $('#name').required = m === 'signup';
-  $('#email').closest('.field').hidden = m === 'newpass'; $('#email').required = m !== 'newpass';
-  $('#passField').hidden = m === 'reset'; $('#pass').required = m !== 'reset';
-  $('#pass').autocomplete = m === 'login' ? 'current-password' : 'new-password';
-  $('#toSignup').textContent = m === 'login' ? 'Crear mi cuenta' : 'Ya tengo cuenta';
-  $('#toReset').hidden = m !== 'login';
-  $('#authMsg').innerHTML = m === 'signup' ? '<div class="msg info">Crea tu cuenta con tu correo y una contraseña de al menos 8 caracteres. Después, Stride la tiene que aprobar para que puedas vender.</div>' : '';
-}
-$('#toSignup').onclick = () => setAuthMode(authMode === 'login' ? 'signup' : 'login');
-$('#toReset').onclick = () => setAuthMode('reset');
+let me = null;
+const toEmail = u => { u = u.trim().toLowerCase(); return u.includes('@') ? u : u.replace(/[^a-z0-9._-]/g, '') + '@stride.local'; };
 $('#authForm').onsubmit = async e => {
   e.preventDefault();
-  const email = $('#email').value.trim(), password = $('#pass').value, name = $('#name').value.trim();
-  $('#authBtn').disabled = true; let r;
-  try {
-    if (authMode === 'login') r = await sb.auth.signInWithPassword({ email, password });
-    else if (authMode === 'signup') r = await sb.auth.signUp({ email, password, options: { emailRedirectTo: HERE, data: { name } } });
-    else if (authMode === 'newpass') { r = await sb.auth.updateUser({ password }); if (!r.error) { setAuthMode('login'); route(); toast('Contraseña actualizada'); return; } }
-    else r = await sb.auth.resetPasswordForEmail(email, { redirectTo: HERE });
-  } finally { $('#authBtn').disabled = false; }
-  if (r.error) {
-    const m = r.error.message || '';
-    const t = /invalid login/i.test(m) ? 'Correo o contraseña incorrectos.' : /not confirmed/i.test(m) ? 'Primero confirma tu cuenta con el enlace que te llegó por correo.' : /already registered/i.test(m) ? 'Ese correo ya tiene cuenta. Entra con tu contraseña.' : m;
-    $('#authMsg').innerHTML = `<div class="msg err">${esc(t)}</div>`; return;
-  }
-  // Supabase answers "ok" without sending anything when the email already has an account
-  if (authMode === 'signup' && r.data.user && Array.isArray(r.data.user.identities) && !r.data.user.identities.length) {
-    setAuthMode('login'); $('#email').value = email;
-    $('#authMsg').innerHTML = '<div class="msg info">Ese correo ya tiene cuenta. Entra con tu contraseña (si no la recuerdas, toca “Olvidé mi contraseña”).</div>'; return;
-  }
-  if (authMode === 'signup' && !r.data.session) { setAuthMode('login'); $('#authMsg').innerHTML = '<div class="msg ok">¡Listo! Revisa tu correo y toca el enlace para confirmar tu cuenta. Después vuelve aquí y entra.</div>'; }
-  if (authMode === 'reset') $('#authMsg').innerHTML = '<div class="msg ok">Te enviamos un enlace para cambiar tu contraseña.</div>';
+  $('#authBtn').disabled = true;
+  const r = await sb.auth.signInWithPassword({ email: toEmail($('#email').value), password: $('#pass').value });
+  $('#authBtn').disabled = false;
+  if (r.error) $('#authMsg').innerHTML = `<div class="msg err">${/invalid login/i.test(r.error.message) ? 'Usuario o contraseña incorrectos.' : esc(r.error.message)}</div>`;
+  else $('#authMsg').innerHTML = '';
 };
 
 async function route() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) { setAuthMode(authMode); show('authView'); return; }
+  if (!session) { show('authView'); return; }
   const u = session.user;
   const { data: ok } = await sb.rpc('is_seller');
   if (!ok) {
-    // ask to be a seller (once); the admin approves it from the panel
-    let { data: row } = await sb.from('sellers').select('*').eq('user_id', u.id).maybeSingle();
-    if (!row) {
-      const name = (u.user_metadata && u.user_metadata.name) || u.email.split('@')[0];
-      await sb.from('sellers').insert({ user_id: u.id, name, email: u.email, active: false });
-    }
-    $('#pendingMsg').innerHTML = `Tu cuenta <b>${esc(u.email)}</b> ya está registrada. Falta que Stride la apruebe desde su panel para que puedas vender.`;
+    $('#pendingMsg').innerHTML = 'Tu usuario no tiene acceso para vender en este momento. Pídele a Stride que te lo active.';
     show('pendingView'); return;
   }
   const { data: row } = await sb.from('sellers').select('name').eq('user_id', u.id).maybeSingle();
@@ -279,7 +242,6 @@ async function route() {
   await loadStock();
 }
 sb.auth.onAuthStateChange((ev) => {
-  if (ev === 'PASSWORD_RECOVERY') { show('authView'); setAuthMode('newpass'); return; }
   if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') route();
 });
 $('#pendingRetry').onclick = route;
