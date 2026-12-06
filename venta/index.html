@@ -480,7 +480,7 @@ async function loadMine() {
 $('#mineView').onclick = async e => {
   const b = e.target.closest('[data-cx]'); if (!b) return;
   const reason = await choose('¿Por qué se cancela?', 'Los pares regresan al inventario. Stride verá quién la canceló y el motivo.',
-    ['No pasó la tarjeta', 'No llegó la transferencia', 'El cliente se arrepintió', 'Me equivoqué al registrarla'], 'Cancelar venta');
+    ['No pasó la tarjeta', 'No llegó la transferencia', 'Me equivoqué al registrarla'], 'Cancelar venta');
   if (!reason) return;
   const [k, id] = [b.dataset.cx.slice(0, 1), b.dataset.cx.slice(2)];
   const { error } = k === 't' ? await sb.rpc('cancel_ticket', { p_ticket: id, p_reason: reason }) : await sb.rpc('cancel_sale_line', { p_id: +id, p_reason: reason });
