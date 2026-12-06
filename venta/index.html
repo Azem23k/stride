@@ -126,6 +126,28 @@ header .wrap{display:flex;align-items:center;gap:10px;height:60px}
 .total b{font-size:28px;color:var(--ink)}
 .pick[disabled]{opacity:.35;pointer-events:none}
 .grid{padding-bottom:110px!important}
+.group{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:4px 14px 10px;margin-bottom:12px}
+.group.cx{opacity:.55}
+.group .gh{display:flex;justify-content:space-between;align-items:center;padding:10px 0 2px;font-size:13px;color:var(--mute)}
+.group .gh b{color:var(--ink);font-size:15px}
+.group .sale:last-of-type{border-bottom:0}
+.xbtn{font-size:13px;font-weight:700;color:#ff6b61;border:1px solid #5a1a17;border-radius:10px;padding:9px 12px;margin-top:8px;width:100%}
+.badge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 7px;border-radius:99px;background:#26262b;color:#cfcfd4;margin-left:6px;vertical-align:middle}
+.badge.red{background:#2a0b09;color:#ff8f87}.badge.ok{background:#0b2414;color:#a9f0c4}.badge.warn{background:#2a1f05;color:#f5c451}
+.found{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.found .n{flex:1;min-width:0}.found .n b{display:block;font-size:14px}.found .n small{color:var(--mute);font-size:12px}
+.found .m{font-weight:800}
+.mini{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.mini .ph{width:46px;height:46px;border-radius:8px;flex:none;background:#222 center/cover no-repeat}
+.mini .n{flex:1;min-width:0}.mini .n b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini .n small{color:var(--mute);font-size:12px}
+.mini.on{background:#1c0806}
+.kinds{display:grid;gap:8px}
+.kinds button{border:1.5px solid var(--line);border-radius:12px;padding:12px;text-align:left;background:#101012;font-weight:700}
+.kinds button small{display:block;font-weight:500;color:var(--mute);font-size:12px;margin-top:2px}
+.kinds button.on{border-color:var(--red);background:#1c0806}
+textarea.input{min-height:90px;resize:vertical}
+.diff{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:14px;font-size:14px;line-height:1.6}
+.diff b{font-size:18px}
 .toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:200;background:#f5f5f4;color:#000;font-weight:700;padding:12px 18px;border-radius:99px;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:up .2s}
 .toast.ok{background:var(--ok)}
 .dlg{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
@@ -168,7 +190,8 @@ header .wrap{display:flex;align-items:center;gap:10px;height:60px}
   <div class="wrap">
     <nav class="tabs" id="tabs">
       <button data-t="vender" class="on">Vender</button>
-      <button data-t="mias">Mis ventas de hoy</button>
+      <button data-t="mias">Mis ventas</button>
+      <button data-t="cambios">Cambios</button>
     </nav>
     <div id="sellView">
       <div class="sizebar" id="sizebar"></div>
@@ -178,6 +201,15 @@ header .wrap{display:flex;align-items:center;gap:10px;height:60px}
       <div class="grid" id="list"><div class="empty">Cargando…</div></div>
     </div>
     <div id="mineView" hidden></div>
+    <div id="chgView" hidden>
+      <div class="hint" style="font-size:13px;color:var(--mute);margin:8px 0 10px">Busca la venta original (de cualquier vendedor, últimos 60 días) por modelo, talla o vendedor.</div>
+      <label class="search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9a9aa1" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input class="input" id="fq" type="search" placeholder="Ej. Jordan, 7.5, Carlos…" autocomplete="off"></label>
+      <div id="found"></div>
+      <div class="section-title">Mis solicitudes</div>
+      <div id="myReq"></div>
+      <div style="height:60px"></div>
+    </div>
   </div>
   <div class="cambar" id="cambar" hidden>
     <button class="btn btn-red cart" id="cartBtn" type="button" hidden></button>
@@ -204,6 +236,15 @@ header .wrap{display:flex;align-items:center;gap:10px;height:60px}
     <button class="btn btn-ghost" id="ctEmpty" type="button">Vaciar</button>
     <button class="btn btn-red" id="ctSell" type="button" disabled>Elige cómo pagó</button>
   </div></div>
+</section>
+
+<section id="chgSheet" class="sheet" hidden>
+  <header><div class="wrap">
+    <button class="icon-btn" id="chClose" title="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <h2 id="chTitle">Venta</h2><div class="spacer"></div>
+  </div></header>
+  <div class="body" id="chBody"></div>
+  <div class="bar"><div class="in" id="chBar"></div></div>
 </section>
 
 <section id="sellSheet" class="sheet" hidden>
@@ -312,9 +353,9 @@ $('#sizebar').onclick = e => { const b = e.target.closest('button'); if (b) { cu
 $('#q').oninput = render;
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t;
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
-  $('#sellView').hidden = tab !== 'vender'; $('#mineView').hidden = tab !== 'mias';
+  $('#sellView').hidden = tab !== 'vender'; $('#mineView').hidden = tab !== 'mias'; $('#chgView').hidden = tab !== 'cambios';
   renderCart();
-  if (tab === 'mias') loadMine(); else loadStock(); };
+  if (tab === 'mias') loadMine(); else if (tab === 'cambios') { loadStock(); findSales(); loadMyReq(); } else loadStock(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me && tab === 'vender' && [$('#sellSheet'), $('#cartSheet')].every(x => x.hidden)) loadStock(); });
 
 /* ---------- cart ---------- */
@@ -388,19 +429,169 @@ $('#ctSell').onclick = async () => {
 };
 
 
-/* ---------- my sales today ---------- */
+/* ---------- choose a reason ---------- */
+function choose(title, sub, options, ok) {
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'dlg';
+    d.innerHTML = `<div class="box" role="dialog"><p>${esc(title)}</p><small>${esc(sub)}</small>
+      <div class="kinds" style="margin-bottom:12px">${options.map(o => `<button type="button" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+      <input class="input" placeholder="Otro motivo (opcional)" style="margin-bottom:14px">
+      <div class="acts"><button class="btn btn-ghost" data-a="0">Regresar</button><button class="btn btn-red" data-a="1">${esc(ok)}</button></div></div>`;
+    let pick = '';
+    const inp = d.querySelector('input');
+    d.onclick = e => {
+      const o = e.target.closest('[data-o]');
+      if (o) { pick = o.dataset.o; d.querySelectorAll('[data-o]').forEach(b => b.classList.toggle('on', b === o)); inp.value = ''; return; }
+      const b = e.target.closest('[data-a]');
+      if (b || e.target === d) {
+        if (b && b.dataset.a === '1') { const v = inp.value.trim() || pick; if (!v) { toast('Elige o escribe el motivo'); return; } d.remove(); res(v); }
+        else { d.remove(); res(null); }
+      }
+    };
+    inp.oninput = () => { pick = ''; d.querySelectorAll('[data-o]').forEach(b => b.classList.remove('on')); };
+    document.body.appendChild(d);
+  });
+}
+const hhmm = t => new Date(t).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+const fecha = t => new Date(t).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + hhmm(t);
+const net = s => s.price - (s.credit || 0);
+const sizeTxt = s => s.size === 'Unitalla' ? '' : 'Talla ' + esc(s.size);
+
+/* ---------- my sales today (grouped by sale, can cancel) ---------- */
 async function loadMine() {
   const v = $('#mineView'); v.innerHTML = '<div class="empty">Cargando…</div>';
   const start = new Date(); start.setHours(0, 0, 0, 0);
   const { data, error } = await sb.from('sales').select('*').eq('seller_id', me.id).gte('created_at', start.toISOString()).order('created_at', { ascending: false });
   if (error) { v.innerHTML = `<div class="empty">No se pudo cargar: ${esc(error.message)}</div>`; return; }
   const ok = data.filter(s => !s.canceled_at);
-  const by = k => ok.filter(s => s.payment === k).reduce((a, s) => a + s.price, 0);
-  v.innerHTML = `<div class="sum"><div><small>Total hoy</small><b>${money(ok.reduce((a, s) => a + s.price, 0))}</b></div><div><small>Pares</small><b>${ok.length}</b></div>
+  const by = k => ok.filter(s => s.payment === k).reduce((a, s) => a + net(s), 0);
+  const groups = []; const seen = {};
+  data.forEach(s => { const k = s.ticket || 'id' + s.id; if (!seen[k]) { seen[k] = { key: k, ticket: s.ticket, items: [] }; groups.push(seen[k]); } seen[k].items.push(s); });
+  v.innerHTML = `<div class="sum"><div><small>Total hoy</small><b>${money(ok.reduce((a, s) => a + net(s), 0))}</b></div><div><small>Pares</small><b>${ok.filter(s => s.kind !== 'cambio').length}</b></div>
     <div><small>Efectivo</small><b>${money(by('efectivo'))}</b></div><div><small>Tarjeta</small><b>${money(by('tarjeta'))}</b></div><div><small>Transferencia</small><b>${money(by('transferencia'))}</b></div></div>` +
-    (data.map(s => `<div class="sale ${s.canceled_at ? 'cx' : ''}"><div class="t">${new Date(s.created_at).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })}</div>
-      <div class="n"><b>${esc(s.product_name)}</b><small>${s.size === 'Unitalla' ? '' : 'Talla ' + esc(s.size) + ' · '}${PAY[s.payment]}${s.canceled_at ? ' · CANCELADA' : ''}</small></div><div class="m">${money(s.price)}</div></div>`).join('')
-     || '<div class="empty">Todavía no registras ventas hoy.</div>');
+    (groups.map(g => {
+      const live = g.items.filter(s => !s.canceled_at && !s.returned_at), allCx = g.items.every(s => s.canceled_at), isChg = g.items[0].kind === 'cambio';
+      const total = g.items.filter(s => !s.canceled_at).reduce((a, s) => a + net(s), 0);
+      return `<div class="group ${allCx ? 'cx' : ''}"><div class="gh"><span>${hhmm(g.items[0].created_at)} · ${PAY[g.items[0].payment]}${isChg ? '<span class="badge warn">CAMBIO</span>' : ''}${allCx ? '<span class="badge red">CANCELADA</span>' : ''}</span><b>${isChg ? (total >= 0 ? 'cobró ' + money(total) : 'devolvió ' + money(-total)) : money(total)}</b></div>` +
+        g.items.map(s => `<div class="sale ${s.canceled_at ? 'cx' : ''}"><div class="n"><b>${esc(s.product_name)}</b><small>${sizeTxt(s)}${s.returned_at ? ' · <span class="badge">' + (s.return_kind === 'cambio' ? 'CAMBIADO' : 'DEVUELTO') + '</span>' : ''}${s.canceled_at && s.cancel_reason ? ' · ' + esc(s.cancel_reason) : ''}</small></div><div class="m">${money(s.price)}</div></div>`).join('') +
+        (live.length ? `<button class="xbtn" data-cx="${g.ticket ? 't:' + g.ticket : 'i:' + g.items[0].id}">Cancelar ${isChg ? 'cambio' : 'venta'}${live.length > 1 ? ' (' + live.length + ' pares)' : ''}</button>` : '') + '</div>';
+    }).join('') || '<div class="empty">Todavía no registras ventas hoy.</div>');
+}
+$('#mineView').onclick = async e => {
+  const b = e.target.closest('[data-cx]'); if (!b) return;
+  const reason = await choose('¿Por qué se cancela?', 'Los pares regresan al inventario. Stride verá quién la canceló y el motivo.',
+    ['No pasó la tarjeta', 'No llegó la transferencia', 'El cliente se arrepintió', 'Me equivoqué al registrarla'], 'Cancelar venta');
+  if (!reason) return;
+  const [k, id] = [b.dataset.cx.slice(0, 1), b.dataset.cx.slice(2)];
+  const { error } = k === 't' ? await sb.rpc('cancel_ticket', { p_ticket: id, p_reason: reason }) : await sb.rpc('cancel_sale_line', { p_id: +id, p_reason: reason });
+  toast(error ? error.message : '✓ Venta cancelada · los pares regresaron al inventario', error ? '' : 'ok');
+  loadMine();
+};
+
+/* ---------- Cambios: find the original sale ---------- */
+let FOUND = [], fqTimer = null;
+async function findSales() {
+  const box = $('#found'); box.innerHTML = '<div class="stats">Buscando…</div>';
+  const { data, error } = await sb.rpc('find_sales', { p_q: $('#fq').value.trim() });
+  if (error) { box.innerHTML = `<div class="empty">No se pudo buscar: ${esc(error.message)}</div>`; return; }
+  FOUND = data;
+  box.innerHTML = data.map(s => {
+    const st = s.canceled_at ? '<span class="badge red">CANCELADA</span>' : s.returned_at ? `<span class="badge">${s.return_kind === 'cambio' ? 'YA SE CAMBIÓ' : 'DEVUELTO'}</span>` : s.pending_request ? '<span class="badge warn">SOLICITUD PENDIENTE</span>' : '';
+    return `<button class="found" data-id="${s.id}"><div class="n"><b>${esc(s.product_name)}${st}</b><small>${sizeTxt(s)} · ${fecha(s.created_at)} · ${esc(s.seller_name || '')}${s.kind === 'cambio' ? ' · (fue un cambio)' : ''}</small></div><div class="m">${money(s.price)}</div></button>`;
+  }).join('') || '<div class="empty" style="padding:30px 0">No encontré ventas con eso.</div>';
+}
+$('#fq').oninput = () => { clearTimeout(fqTimer); fqTimer = setTimeout(findSales, 350); };
+$('#found').onclick = e => { const b = e.target.closest('.found'); if (b) openSale(FOUND.find(s => s.id === +b.dataset.id)); };
+
+async function loadMyReq() {
+  const { data, error } = await sb.from('return_requests').select('*, sales(product_name, size)').eq('seller_id', me.id).order('created_at', { ascending: false }).limit(20);
+  const KIND = { articulo: 'Cambio por artículo fuera de inventario', reembolso: 'Reembolso', otro: 'Otro' };
+  $('#myReq').innerHTML = error ? `<div class="stats">${esc(error.message)}</div>` : data.map(r => `<div class="sale"><div class="n"><b>${esc(r.sales ? r.sales.product_name : '')} <span class="badge ${r.status === 'aprobada' ? 'ok' : r.status === 'rechazada' ? 'red' : 'warn'}">${r.status.toUpperCase()}</span></b>
+    <small>${KIND[r.kind]} · ${fecha(r.created_at)}${r.amount ? ' · reembolso ' + money(r.amount) : ''}${r.admin_note ? ' · Stride: ' + esc(r.admin_note) : ''}</small></div></div>`).join('') || '<div class="stats">No has enviado solicitudes.</div>';
+}
+
+/* ---------- a sale: exchange or special request ---------- */
+let chSale = null, chMode = null, chNew = null, chSize = null, chPay = null, chKind = null, chBusy = false;
+const openChg = () => { $('#chgSheet').hidden = false; document.body.style.overflow = 'hidden'; };
+const closeChg = () => { $('#chgSheet').hidden = true; document.body.style.overflow = ''; };
+$('#chClose').onclick = closeChg;
+function openSale(s) {
+  chSale = s; chMode = null; chNew = null; chSize = null; chPay = null; chKind = null;
+  $('#chTitle').textContent = 'Venta del ' + new Date(s.created_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+  const blocked = s.canceled_at ? 'Esta venta está cancelada.' : s.returned_at ? 'Este par ya se cambió o devolvió.' : s.pending_request ? 'Esta venta tiene una solicitud esperando la aprobación de Stride.' : '';
+  $('#chBody').innerHTML = `<div class="diff"><b>${esc(s.product_name)}</b><br>${sizeTxt(s)} · ${money(s.price)} · ${PAY[s.payment]}<br><span style="color:var(--mute)">${fecha(s.created_at)} · vendió ${esc(s.seller_name || '')}</span></div>` +
+    (blocked ? `<div class="msg info" style="margin-top:14px">${blocked}</div>` :
+      `<div class="section-title">¿Qué quiere el cliente?</div>
+       <div class="kinds" id="chModes">
+         <button data-m="cambio">🔄 Cambiar por otro par<small>Del inventario. Se hace al momento: este par regresa y el nuevo sale.</small></button>
+         <button data-m="especial">📝 Caso especial (lo aprueba Stride)<small>Cambio por un artículo que no está en el inventario, reembolso por daño u otra situación.</small></button>
+       </div><div id="chStep"></div>`);
+  $('#chBar').innerHTML = `<button class="btn btn-ghost" id="chBack" type="button" style="flex:1">Cerrar</button>`;
+  $('#chBar').querySelector('#chBack').onclick = closeChg;
+  openChg();
+}
+$('#chBody').onclick = e => {
+  const m = e.target.closest('#chModes [data-m]');
+  if (m) { chMode = m.dataset.m; document.querySelectorAll('#chModes [data-m]').forEach(b => b.classList.toggle('on', b === m)); renderStep(); return; }
+  const pr = e.target.closest('[data-np]'); if (pr) { chNew = PRODUCTS.find(p => p.id === pr.dataset.np); chSize = null; renderStep(); return; }
+  const sz = e.target.closest('[data-ns]'); if (sz) { chSize = sz.dataset.ns; renderStep(); return; }
+  const py = e.target.closest('[data-py]'); if (py) { chPay = py.dataset.py; renderStep(); return; }
+  const kd = e.target.closest('[data-k]'); if (kd) { chKind = kd.dataset.k; const a = $('#rqAmount'); if (a && !a.value) a.value = chKind === 'reembolso' ? chSale.price : ''; renderStep(true); return; }
+};
+function renderStep(keepInputs) {
+  const box = $('#chStep'), bar = $('#chBar');
+  if (chMode === 'cambio') {
+    const q = ($('#npq') && $('#npq').value) || '';
+    if (!chNew) {
+      const list = PRODUCTS.filter(p => !q || (p.name + ' ' + p.brand).toLowerCase().includes(q.toLowerCase())).slice(0, 30);
+      box.innerHTML = `<div class="section-title">Par nuevo</div><input class="input" id="npq" placeholder="Buscar el par nuevo…" value="${esc(q)}" autocomplete="off">
+        <div style="margin-top:6px">${list.map(p => `<button class="mini" data-np="${p.id}"><div class="ph" style="background-image:url('${photoUrl(p.photos[0])}')"></div><div class="n"><b>${esc(p.name)}</b><small>Tallas: ${inStock(p).map(s => s.size).join(' · ')}</small></div><b>${money(p.price)}</b></button>`).join('') || '<div class="stats">Sin resultados.</div>'}</div>`;
+      const inp = $('#npq'); inp.oninput = () => { const pos = inp.selectionStart; renderStep(); const n = $('#npq'); n.focus(); n.setSelectionRange(pos, pos); };
+      bar.innerHTML = `<button class="btn btn-ghost" type="button" style="flex:1" id="chX">Cerrar</button>`; $('#chX').onclick = closeChg; return;
+    }
+    const price = chSize ? priceAt(chNew, chSize) : chNew.price, diff = price - chSale.price;
+    box.innerHTML = `<div class="section-title">Par nuevo <button class="link" data-np="" type="button" style="font-size:12px">cambiar</button></div>
+      <div class="mini on"><div class="ph" style="background-image:url('${photoUrl(chNew.photos[0])}')"></div><div class="n"><b>${esc(chNew.name)}</b><small>${esc(chNew.brand)}</small></div><b>${money(price)}</b></div>
+      <div class="section-title">Talla</div><div class="pick-grid">${inStock(chNew).sort((a, b) => sortKey(a.size) - sortKey(b.size)).map(s => `<button class="pick ${chSize === s.size ? 'on' : ''}" data-ns="${esc(s.size)}"><b>${s.size === 'Unitalla' ? '—' : esc(s.size)}</b><small>${s.qty} ${s.qty === 1 ? 'queda' : 'quedan'}</small></button>`).join('')}</div>
+      ${chSize ? `<div class="diff">Regresa: ${esc(chSale.product_name)} ${sizeTxt(chSale)} (${money(chSale.price)})<br>Sale: ${esc(chNew.name)} ${chSize === 'Unitalla' ? '' : 'talla ' + esc(chSize)} (${money(price)})<br>
+        ${diff > 0 ? `El cliente paga <b>${money(diff)}</b> de diferencia` : diff < 0 ? `Se le devuelven <b>${money(-diff)}</b> al cliente` : '<b>Sin diferencia de precio</b>'}</div>
+        ${diff !== 0 ? `<div class="section-title">${diff > 0 ? '¿Cómo pagó la diferencia?' : '¿Cómo se le devuelve?'}</div><div class="pays">${Object.entries(PAY).map(([k, v]) => `<button data-py="${k}" class="${chPay === k ? 'on' : ''}">${v}</button>`).join('')}</div>` : ''}` : ''}`;
+    const ready = chSize && (diff === 0 || chPay);
+    bar.innerHTML = `<button class="btn btn-ghost" type="button" id="chX">Cerrar</button><button class="btn btn-red" type="button" id="chGo" ${ready ? '' : 'disabled'}>${!chSize ? 'Elige la talla' : !ready ? 'Elige cómo' : 'Hacer el cambio'}</button>`;
+    $('#chX').onclick = closeChg;
+    $('#chGo').onclick = async () => {
+      if (chBusy) return;
+      const txt = diff > 0 ? `El cliente paga ${money(diff)} (${PAY[chPay]}).` : diff < 0 ? `Se le devuelven ${money(-diff)} (${PAY[chPay]}).` : 'Sin diferencia de precio.';
+      if (!await ask('¿Hacer el cambio?', `${chSale.product_name} regresa al inventario y sale ${chNew.name}. ${txt}`, 'Sí, hacer cambio')) return;
+      chBusy = true; $('#chGo').disabled = true;
+      const { error } = await sb.rpc('exchange_sale', { p_sale: chSale.id, p_product: chNew.id, p_size: chSize, p_payment: diff === 0 ? (chPay || chSale.payment) : chPay });
+      chBusy = false;
+      if (error) { toast(error.message); $('#chGo').disabled = false; return; }
+      closeChg(); toast('✓ Cambio registrado · el par regresó al inventario', 'ok'); loadStock(); findSales();
+    };
+  } else if (chMode === 'especial') {
+    const reason = keepInputs && $('#rqReason') ? $('#rqReason').value : '', amount = keepInputs && $('#rqAmount') ? $('#rqAmount').value : '';
+    box.innerHTML = `<div class="section-title">Tipo de caso</div><div class="kinds">
+        <button data-k="articulo" class="${chKind === 'articulo' ? 'on' : ''}">Cambio por artículo fuera del inventario</button>
+        <button data-k="reembolso" class="${chKind === 'reembolso' ? 'on' : ''}">Reembolso por daño del par</button>
+        <button data-k="otro" class="${chKind === 'otro' ? 'on' : ''}">Otra situación</button></div>
+      <div class="field" style="margin-top:14px"><label for="rqReason">Explica qué pasó</label><textarea class="input" id="rqReason" placeholder="Ej. La suela se despegó a los 3 días; el cliente trae el par.">${esc(reason)}</textarea></div>
+      <div class="field"><label for="rqAmount">Dinero a devolver al cliente (si aplica)</label><input class="input" id="rqAmount" type="number" inputmode="numeric" min="0" max="${chSale.price}" placeholder="0" value="${esc(amount)}"></div>
+      <div class="stats">Stride lo revisa en su panel. Cuando lo apruebe, el par regresa al inventario. Puedes ver cómo va en "Mis solicitudes".</div>`;
+    bar.innerHTML = `<button class="btn btn-ghost" type="button" id="chX">Cerrar</button><button class="btn btn-red" type="button" id="chGo">Enviar a Stride</button>`;
+    $('#chX').onclick = closeChg;
+    $('#chGo').onclick = async () => {
+      const why = $('#rqReason').value.trim(), amt = parseInt($('#rqAmount').value || '0', 10) || 0;
+      if (!chKind) return toast('Elige el tipo de caso');
+      if (!why) return toast('Explica qué pasó');
+      if (amt > chSale.price) return toast('No puede ser más de lo que pagó (' + money(chSale.price) + ')');
+      if (chBusy) return; chBusy = true;
+      const { error } = await sb.rpc('request_return', { p_sale: chSale.id, p_kind: chKind, p_reason: why, p_amount: amt });
+      chBusy = false;
+      if (error) return toast(error.message);
+      closeChg(); toast('✓ Enviado a Stride para aprobación', 'ok'); findSales(); loadMyReq();
+    };
+  }
 }
 
 route();
