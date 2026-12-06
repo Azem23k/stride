@@ -21,7 +21,7 @@ export function loadModel(onProgress) {
    1) lee la foto (con su orientación), 2) recorta el cuadrado del centro, 3) la achica a 224×224 promediando
    los pixeles (cálculo propio), 4) la normaliza como espera CLIP. */
 const SIZE = 224, MEAN = [0.48145466, 0.4578275, 0.40821073], STD = [0.26862954, 0.26130258, 0.27577711];
-async function pixels(src) {
+export async function pixels(src) {
   let file = src;
   if (typeof src === 'string') {   // en iPhone, una foto que ya se mostró en la página no se puede leer: se descarga aparte
     const r = await fetch(src + (src.includes('?') ? '&' : '?') + 'v=ai', { mode: 'cors' });
@@ -61,9 +61,9 @@ async function pixels(src) {
 }
 
 /* Huella (512 números, normalizada) de una foto: URL o archivo de la cámara. */
-export async function embed(src) {
+export async function embed(src) { return embedPixels(await pixels(src)); }
+export async function embedPixels(data) {
   const { T, model } = await loadModel();
-  const data = await pixels(src);
   const { image_embeds } = await model({ pixel_values: new T.Tensor('float32', data, [1, 3, SIZE, SIZE]) });
   const v = Array.from(image_embeds.data);
   const nn = Math.hypot(...v) || 1;
