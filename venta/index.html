@@ -248,6 +248,11 @@ $('#authForm').onsubmit = async e => {
     const t = /invalid login/i.test(m) ? 'Correo o contraseña incorrectos.' : /not confirmed/i.test(m) ? 'Primero confirma tu cuenta con el enlace que te llegó por correo.' : /already registered/i.test(m) ? 'Ese correo ya tiene cuenta. Entra con tu contraseña.' : m;
     $('#authMsg').innerHTML = `<div class="msg err">${esc(t)}</div>`; return;
   }
+  // Supabase answers "ok" without sending anything when the email already has an account
+  if (authMode === 'signup' && r.data.user && Array.isArray(r.data.user.identities) && !r.data.user.identities.length) {
+    setAuthMode('login'); $('#email').value = email;
+    $('#authMsg').innerHTML = '<div class="msg info">Ese correo ya tiene cuenta. Entra con tu contraseña (si no la recuerdas, toca “Olvidé mi contraseña”).</div>'; return;
+  }
   if (authMode === 'signup' && !r.data.session) { setAuthMode('login'); $('#authMsg').innerHTML = '<div class="msg ok">¡Listo! Revisa tu correo y toca el enlace para confirmar tu cuenta. Después vuelve aquí y entra.</div>'; }
   if (authMode === 'reset') $('#authMsg').innerHTML = '<div class="msg ok">Te enviamos un enlace para cambiar tu contraseña.</div>';
 };
