@@ -121,6 +121,7 @@ header .wrap{display:flex;align-items:center;gap:10px;height:60px}
 .line .ph{width:56px;height:56px;flex:none;border-radius:10px;background:#222 center/cover no-repeat}
 .line .n{flex:1;min-width:0}.line .n b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.line .n small{color:var(--mute);font-size:12px}
 .line .m{font-weight:800}
+.line .ph.ex{display:grid;place-items:center;font-size:26px;background:#26262b}
 .line .rm{width:34px;height:34px;border-radius:10px;background:#26262b;font-weight:800;flex:none}
 .total{display:flex;justify-content:space-between;align-items:baseline;padding:16px 0 4px;font-size:15px;color:var(--mute)}
 .total b{font-size:28px;color:var(--ink)}
@@ -212,6 +213,7 @@ textarea.input{min-height:90px;resize:vertical}
     </div>
   </div>
   <div class="cambar" id="cambar" hidden>
+    <button class="btn btn-ghost" id="extraBtn" type="button" style="flex:0 0 auto;padding:0 16px;font-size:14px">+ Otro artículo</button>
     <button class="btn btn-red cart" id="cartBtn" type="button" hidden></button>
   </div>
 </section>
@@ -224,7 +226,7 @@ textarea.input{min-height:90px;resize:vertical}
   <div class="body">
     <div id="ctLines"></div>
     <div class="total"><span id="ctCount"></span><b id="ctTotal"></b></div>
-    <button class="btn btn-ghost" id="ctMore" type="button" style="width:100%;margin-top:10px">+ Agregar otro par</button>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-ghost" id="ctMore" type="button" style="flex:1">+ Otro par o gorra</button><button class="btn btn-ghost" id="ctExtra" type="button" style="flex:1">+ Artículo sin inventario</button></div>
     <div class="section-title">¿Cómo pagó?</div>
     <div class="pays" id="ctPays">
       <button data-p="efectivo"><span>💵</span>Efectivo</button>
@@ -331,7 +333,7 @@ async function loadStock() {
   ]);
   if (s.error || p.error) { $('#list').innerHTML = `<div class="empty">No se pudo cargar: ${esc((s.error || p.error).message)}</div>`; return; }
   SIZES = s.data; PRODUCTS = p.data.filter(x => inStock(x).length);
-  render();
+  render(); renderCart();
 }
 const priceAt = (p, size) => { const r = (p.product_sizes || []).find(s => s.size === size); return (r && r.price) || p.price || 0; };
 function render() {
@@ -360,15 +362,15 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && me
 
 /* ---------- cart ---------- */
 let cart = [], sp = null, sSize = null, cPay = null, busy = false;
-const inCart = (p, size) => cart.filter(c => c.p.id === p.id && c.size === size).length;
+const inCart = (p, size) => cart.filter(c => c.p && c.p.id === p.id && c.size === size).length;
 const left = (p, s) => s.qty - inCart(p, s.size);
 const cartTotal = () => cart.reduce((a, c) => a + c.price, 0);
-const plural = n => n === 1 ? '1 par' : n + ' pares';
+const plural = n => n === 1 ? '1 artículo' : n + ' artículos';
 function renderCart() {
   const b = $('#cartBtn');
   b.hidden = !cart.length;
   b.innerHTML = `🛒 ${plural(cart.length)} · <b>${money(cartTotal())}</b> · Cobrar`;
-  $('#cambar').hidden = tab !== 'vender' || !cart.length;
+  $('#cambar').hidden = tab !== 'vender';
 }
 const openSheet = id => { $(id).hidden = false; document.body.style.overflow = 'hidden'; };
 const closeSheet = id => { $(id).hidden = true; if (['#sellSheet', '#cartSheet'].every(x => $(x).hidden)) document.body.style.overflow = ''; };
@@ -400,27 +402,55 @@ $('#ssSell').onclick = () => {
 };
 
 /* checkout */
+function askExtra() {
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'dlg';
+    d.innerHTML = `<form class="box" role="dialog"><p>Artículo sin inventario</p><small>Para cosas que no están en el catálogo (calcetas, limpiador, agujetas…). Se suma al total de la venta; no cambia el inventario.</small>
+      <input class="input" name="n" maxlength="80" placeholder="¿Qué artículo es? Ej. Calcetas Nike" autocomplete="off" style="margin-bottom:10px">
+      <input class="input" name="p" type="number" inputmode="numeric" min="1" max="100000" step="1" placeholder="Precio $" style="margin-bottom:14px">
+      <div class="acts"><button class="btn btn-ghost" type="button" data-a="0">Cancelar</button><button class="btn btn-red" type="submit">Agregar</button></div></form>`;
+    const f = d.querySelector('form');
+    const close = v => { d.remove(); res(v); };
+    d.onclick = e => { if (e.target === d || e.target.closest('[data-a="0"]')) close(null); };
+    f.onsubmit = e => {
+      e.preventDefault();
+      const name = f.n.value.trim(), price = Math.round(+f.p.value);
+      if (!name) { toast('Escribe qué artículo es'); f.n.focus(); return; }
+      if (!(price >= 1 && price <= 100000)) { toast('Escribe el precio'); f.p.focus(); return; }
+      close({ name, price });
+    };
+    document.body.appendChild(d); setTimeout(() => f.n.focus(), 50);
+  });
+}
+async function addExtra() {
+  const x = await askExtra(); if (!x) return;
+  cart.push({ extra: true, name: x.name, price: x.price });
+  renderCart(); if (!$('#cartSheet').hidden) renderCheckout();
+  toast(`✓ Agregado · ${plural(cart.length)} · ${money(cartTotal())}`, 'ok');
+}
+$('#extraBtn').onclick = addExtra;
+$('#ctExtra').onclick = addExtra;
 $('#cartBtn').onclick = () => { cPay = null; renderCheckout(); openSheet('#cartSheet'); };
 function renderCheckout() {
-  $('#ctLines').innerHTML = cart.map((c, i) => `<div class="line"><div class="ph" style="background-image:url('${photoUrl(c.p.photos[0])}')"></div>
-    <div class="n"><b>${esc(c.p.name)}</b><small>${c.size === 'Unitalla' ? 'Gorra' : 'Talla ' + esc(c.size)}</small></div><div class="m">${money(c.price)}</div><button class="rm" data-rm="${i}" title="Quitar">✕</button></div>`).join('')
+  $('#ctLines').innerHTML = cart.map((c, i) => `<div class="line">${c.extra ? '<div class="ph ex">🛍️</div>' : `<div class="ph" style="background-image:url('${photoUrl(c.p.photos[0])}')"></div>`}
+    <div class="n"><b>${esc(c.extra ? c.name : c.p.name)}</b><small>${c.extra ? 'Artículo sin inventario' : c.size === 'Unitalla' ? 'Gorra' : 'Talla ' + esc(c.size)}</small></div><div class="m">${money(c.price)}</div><button class="rm" data-rm="${i}" title="Quitar">✕</button></div>`).join('')
     || '<div class="empty" style="padding:30px 0">La venta está vacía.</div>';
   $('#ctCount').textContent = plural(cart.length); $('#ctTotal').textContent = money(cartTotal());
   document.querySelectorAll('#ctPays button').forEach(b => b.classList.toggle('on', b.dataset.p === cPay));
   $('#ctSell').disabled = !cart.length || !cPay || busy;
-  $('#ctSell').textContent = busy ? 'Registrando…' : !cart.length ? 'Agrega pares' : !cPay ? 'Elige cómo pagó' : `Finalizar venta · ${money(cartTotal())}`;
+  $('#ctSell').textContent = busy ? 'Registrando…' : !cart.length ? 'Agrega artículos' : !cPay ? 'Elige cómo pagó' : `Finalizar venta · ${money(cartTotal())}`;
 }
 $('#ctLines').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { cart.splice(+b.dataset.rm, 1); renderCheckout(); renderCart(); if (!cart.length) closeSheet('#cartSheet'); } };
 $('#ctPays').onclick = e => { const b = e.target.closest('button'); if (b) { cPay = b.dataset.p; renderCheckout(); } };
 $('#ctClose').onclick = () => closeSheet('#cartSheet');
 $('#ctMore').onclick = () => closeSheet('#cartSheet');
-$('#ctEmpty').onclick = async () => { if (await ask('¿Vaciar la venta?', 'Se quitan todos los pares de esta venta. No se registra nada.', 'Vaciar')) { cart = []; renderCart(); closeSheet('#cartSheet'); } };
+$('#ctEmpty').onclick = async () => { if (await ask('¿Vaciar la venta?', 'Se quita todo lo de esta venta. No se registra nada.', 'Vaciar')) { cart = []; renderCart(); closeSheet('#cartSheet'); } };
 $('#ctSell').onclick = async () => {
   if (!cart.length || !cPay || busy) return;
   const total = money(cartTotal()), n = plural(cart.length);
   if (!await ask(`¿Finalizar venta de ${n} por ${total}?`, `Pago: ${PAY[cPay]}. Se descuentan del inventario.`, 'Sí, finalizar')) return;
   busy = true; renderCheckout();
-  const { error } = await sb.rpc('record_cart', { p_items: cart.map(c => ({ product: c.p.id, size: c.size })), p_payment: cPay });
+  const { error } = await sb.rpc('record_cart', { p_items: cart.map(c => c.extra ? { name: c.name, price: c.price } : { product: c.p.id, size: c.size }), p_payment: cPay });
   busy = false;
   if (error) { toast(error.message || 'No se pudo registrar'); renderCheckout(); await loadStock(); return; }
   cart = []; renderCart(); closeSheet('#cartSheet');
@@ -455,7 +485,7 @@ function choose(title, sub, options, ok) {
 const hhmm = t => new Date(t).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
 const fecha = t => new Date(t).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + hhmm(t);
 const net = s => s.price - (s.credit || 0);
-const sizeTxt = s => s.size === 'Unitalla' ? '' : 'Talla ' + esc(s.size);
+const sizeTxt = s => s.kind === 'extra' ? 'Artículo sin inventario' : s.size === 'Unitalla' ? '' : 'Talla ' + esc(s.size);
 
 /* ---------- my sales today (grouped by sale, can cancel) ---------- */
 async function loadMine() {
@@ -467,14 +497,14 @@ async function loadMine() {
   const by = k => ok.filter(s => s.payment === k).reduce((a, s) => a + net(s), 0);
   const groups = []; const seen = {};
   data.forEach(s => { const k = s.ticket || 'id' + s.id; if (!seen[k]) { seen[k] = { key: k, ticket: s.ticket, items: [] }; groups.push(seen[k]); } seen[k].items.push(s); });
-  v.innerHTML = `<div class="sum"><div><small>Total hoy</small><b>${money(ok.reduce((a, s) => a + net(s), 0))}</b></div><div><small>Pares</small><b>${ok.filter(s => s.kind !== 'cambio').length}</b></div>
+  v.innerHTML = `<div class="sum"><div><small>Total hoy</small><b>${money(ok.reduce((a, s) => a + net(s), 0))}</b></div><div><small>Pares</small><b>${ok.filter(s => s.kind !== 'cambio' && s.kind !== 'extra').length}</b></div>
     <div><small>Efectivo</small><b>${money(by('efectivo'))}</b></div><div><small>Tarjeta</small><b>${money(by('tarjeta'))}</b></div><div><small>Transferencia</small><b>${money(by('transferencia'))}</b></div></div>` +
     (groups.map(g => {
       const live = g.items.filter(s => !s.canceled_at && !s.returned_at), allCx = g.items.every(s => s.canceled_at), isChg = g.items[0].kind === 'cambio';
       const total = g.items.filter(s => !s.canceled_at).reduce((a, s) => a + net(s), 0);
       return `<div class="group ${allCx ? 'cx' : ''}"><div class="gh"><span>${hhmm(g.items[0].created_at)} · ${PAY[g.items[0].payment]}${isChg ? '<span class="badge warn">CAMBIO</span>' : ''}${allCx ? '<span class="badge red">CANCELADA</span>' : ''}</span><b>${isChg ? (total >= 0 ? 'cobró ' + money(total) : 'devolvió ' + money(-total)) : money(total)}</b></div>` +
         g.items.map(s => `<div class="sale ${s.canceled_at ? 'cx' : ''}"><div class="n"><b>${esc(s.product_name)}</b><small>${sizeTxt(s)}${s.returned_at ? ' · <span class="badge">' + (s.return_kind === 'cambio' ? 'CAMBIADO' : 'DEVUELTO') + '</span>' : ''}${s.canceled_at && s.cancel_reason ? ' · ' + esc(s.cancel_reason) : ''}</small></div><div class="m">${money(s.price)}</div></div>`).join('') +
-        (live.length ? `<button class="xbtn" data-cx="${g.ticket ? 't:' + g.ticket : 'i:' + g.items[0].id}">Cancelar ${isChg ? 'cambio' : 'venta'}${live.length > 1 ? ' (' + live.length + ' pares)' : ''}</button>` : '') + '</div>';
+        (live.length ? `<button class="xbtn" data-cx="${g.ticket ? 't:' + g.ticket : 'i:' + g.items[0].id}">Cancelar ${isChg ? 'cambio' : 'venta'}${live.length > 1 ? ' (' + live.length + ' artículos)' : ''}</button>` : '') + '</div>';
     }).join('') || '<div class="empty">Todavía no registras ventas hoy.</div>');
 }
 $('#mineView').onclick = async e => {
@@ -492,7 +522,8 @@ $('#mineView').onclick = async e => {
 let FOUND = [], fqTimer = null;
 async function findSales() {
   const box = $('#found'); box.innerHTML = '<div class="stats">Buscando…</div>';
-  const { data, error } = await sb.rpc('find_sales', { p_q: $('#fq').value.trim() });
+  let { data, error } = await sb.rpc('find_sales', { p_q: $('#fq').value.trim() });
+  if (data) data = data.filter(x => x.kind !== 'extra');
   if (error) { box.innerHTML = `<div class="empty">No se pudo buscar: ${esc(error.message)}</div>`; return; }
   FOUND = data;
   box.innerHTML = data.map(s => {
