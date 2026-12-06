@@ -265,6 +265,11 @@ textarea.input{min-height:90px;resize:vertical}
     <div class="hero"><div class="ph" id="ssPh"></div><div><div class="b" id="ssBrand"></div><h3 id="ssName"></h3><div class="p" id="ssPrice"></div></div></div>
     <div class="section-title">Talla</div>
     <div class="pick-grid" id="ssSizes"></div>
+    <div id="ssAsk" hidden>
+      <div class="section-title">Precio</div>
+      <input class="input" id="ssPriceIn" type="number" inputmode="numeric" min="1" max="100000" step="1" placeholder="Escribe el precio $">
+      <div style="font-size:13px;color:var(--mute);margin-top:8px">Este par no tiene precio en el catálogo. Escribe a cuánto se vende.</div>
+    </div>
   </div>
   <div class="bar"><div class="in">
     <button class="btn btn-ghost" id="ssCancel" type="button">Cancelar</button>
@@ -354,7 +359,7 @@ function render() {
   $('#stats').textContent = curSize === 'todas' ? `${list.length} modelos disponibles` : curSize === 'Unitalla' ? `${list.length} gorras disponibles` : `Talla ${curSize} · ${list.length} modelos disponibles`;
   $('#list').innerHTML = list.map(p => {
     const sz = inStock(p).sort((a, b) => sortKey(a.size) - sortKey(b.size));
-    return `<div class="card" data-id="${p.id}" role="button" tabindex="0"><div class="ph" style="background-image:url('${photoUrl(p.photos[0])}')"></div><div class="info"><div class="b">${esc(p.brand)}</div><h4>${esc(p.name)}</h4><div class="p">${money(p.price)}</div>
+    return `<div class="card" data-id="${p.id}" role="button" tabindex="0"><div class="ph" style="background-image:url('${photoUrl(p.photos[0])}')"></div><div class="info"><div class="b">${esc(p.brand)}</div><h4>${esc(p.name)}</h4><div class="p">${p.price ? money(p.price) : 'Sin precio'}</div>
       <div class="sz">${sz.map(s => `<span class="${s.size === curSize ? 'hit' : ''}">${s.size === 'Unitalla' ? 'Unitalla' : esc(s.size)}${s.qty > 1 ? ' ×' + s.qty : ''}</span>`).join('')}</div></div></div>`;
   }).join('') || `<div class="empty">${q ? 'Sin resultados.' : 'No hay pares disponibles.'}</div>`;
 }
@@ -400,19 +405,26 @@ function openSell(p) {
   $('#ssPh').style.backgroundImage = `url('${photoUrl(p.photos[0])}')`;
   $('#ssBrand').textContent = p.brand; $('#ssName').textContent = p.name;
   $('#ssSizes').innerHTML = sizes.map(s => { const l = left(p, s); return `<button class="pick" data-s="${esc(s.size)}" ${l > 0 ? '' : 'disabled'}><b>${s.size === 'Unitalla' ? '—' : esc(s.size)}</b><small>${l > 0 ? l + (l === 1 ? ' queda' : ' quedan') : 'ya en la venta'}</small></button>`; }).join('');
+  $('#ssPriceIn').value = '';
   openSheet('#sellSheet'); paint();
 }
 function paint() {
   document.querySelectorAll('#ssSizes .pick').forEach(b => b.classList.toggle('on', b.dataset.s === sSize));
-  $('#ssPrice').textContent = money(priceAt(sp, sSize));
-  $('#ssSell').disabled = !sSize;
-  $('#ssSell').textContent = sSize ? `Agregar a la venta · ${money(priceAt(sp, sSize))}` : 'Elige la talla';
+  const base = sSize ? priceAt(sp, sSize) : sp.price, typed = Math.round(+$('#ssPriceIn').value), eff = base || (typed >= 1 && typed <= 100000 ? typed : 0);
+  $('#ssAsk').hidden = !sSize || !!base;
+  $('#ssPrice').textContent = base ? money(base) : 'Sin precio';
+  $('#ssSell').disabled = !sSize || !eff;
+  $('#ssSell').textContent = !sSize ? 'Elige la talla' : !eff ? 'Escribe el precio' : `Agregar a la venta · ${money(eff)}`;
+  return eff;
 }
 $('#ssClose').onclick = $('#ssCancel').onclick = () => closeSheet('#sellSheet');
-$('#ssSizes').onclick = e => { const b = e.target.closest('.pick'); if (b) { sSize = b.dataset.s; paint(); } };
+$('#ssSizes').onclick = e => { const b = e.target.closest('.pick'); if (b) { sSize = b.dataset.s; paint(); if (!priceAt(sp, sSize)) setTimeout(() => $('#ssPriceIn').focus(), 50); } };
+$('#ssPriceIn').oninput = () => paint();
+$('#ssPriceIn').onkeydown = e => { if (e.key === 'Enter') $('#ssSell').click(); };
 $('#ssSell').onclick = () => {
-  if (!sSize) return;
-  cart.push({ p: sp, size: sSize, price: priceAt(sp, sSize) });
+  const eff = paint();
+  if (!sSize || !eff) return;
+  cart.push({ p: sp, size: sSize, price: eff, typed: !priceAt(sp, sSize) });
   closeSheet('#sellSheet'); renderCart();
   toast(`✓ Agregado · ${plural(cart.length)} · ${money(cartTotal())}`, 'ok');
 };
@@ -449,7 +461,7 @@ $('#ctExtra').onclick = addExtra;
 $('#cartBtn').onclick = () => { cPay = null; renderCheckout(); openSheet('#cartSheet'); };
 function renderCheckout() {
   $('#ctLines').innerHTML = cart.map((c, i) => `<div class="line">${c.extra ? '<div class="ph ex">🛍️</div>' : `<div class="ph" style="background-image:url('${photoUrl(c.p.photos[0])}')"></div>`}
-    <div class="n"><b>${esc(c.extra ? c.name : c.p.name)}</b><small>${c.extra ? 'Artículo sin inventario' : c.size === 'Unitalla' ? 'Gorra' : 'Talla ' + esc(c.size)}</small></div><div class="m">${money(c.price)}</div><button class="rm" data-rm="${i}" title="Quitar">✕</button></div>`).join('')
+    <div class="n"><b>${esc(c.extra ? c.name : c.p.name)}</b><small>${c.extra ? 'Artículo sin inventario' : (c.size === 'Unitalla' ? 'Gorra' : 'Talla ' + esc(c.size)) + (c.typed ? ' · precio escrito' : '')}</small></div><div class="m">${money(c.price)}</div><button class="rm" data-rm="${i}" title="Quitar">✕</button></div>`).join('')
     || '<div class="empty" style="padding:30px 0">La venta está vacía.</div>';
   const k = cardCalc();
   $('#ctCount').textContent = plural(cart.length) + (k.sur ? ' + 2% tarjeta' : ''); $('#ctTotal').textContent = money(k.charge);
@@ -475,7 +487,7 @@ $('#ctSell').onclick = async () => {
   const k = cardCalc(), total = money(k.charge), n = plural(cart.length);
   if (!await ask(`¿Finalizar venta de ${n} por ${total}?`, `Pago: ${PAY[cPay]}${k.card ? (k.sur ? ' (incluye 2% de comisión: ' + money(k.sur) + ')' : ' (sin el 2%)') + '. Cobra ' + total + ' en la terminal' : ''}. Se descuentan del inventario.`, 'Sí, finalizar')) return;
   busy = true; renderCheckout();
-  const { error } = await sb.rpc('record_cart', { p_items: cart.map(c => c.extra ? { name: c.name, price: c.price } : { product: c.p.id, size: c.size }), p_payment: cPay, p_surcharge: cPay === 'tarjeta' && cSur });
+  const { error } = await sb.rpc('record_cart', { p_items: cart.map(c => c.extra ? { name: c.name, price: c.price } : { product: c.p.id, size: c.size, price: c.price }), p_payment: cPay, p_surcharge: cPay === 'tarjeta' && cSur });
   busy = false;
   if (error) { toast(error.message || 'No se pudo registrar'); renderCheckout(); await loadStock(); return; }
   cart = []; renderCart(); closeSheet('#cartSheet');
